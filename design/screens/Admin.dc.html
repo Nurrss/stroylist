@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — админка</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Меню админки" style="flex: 1 1 230px; max-width: 100%; background: #0E1525; color: #FFFFFF; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF; padding: 0 8px 20px">
+<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 800">Stroylist</span><span style="font-size: 12px; color: #B9C2D3">Админка</span></span>
+</a>
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="4">
+<button type="button" onClick="{{m.pick}}" aria-current="{{m.current}}" style="{{m.style}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg>
+<span style="flex: 1; text-align: left">{{m.label}}</span>
+<sc-if value="{{m.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="background: #F2A531; color: #0E1525; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px">{{m.badge}}</span></sc-if>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 720px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{title}}</h1>
+<span style="font-size: 13px; color: #556070; background: #FFFFFF; border: 1px solid #E3E6EB; padding: 6px 10px; border-radius: 8px">Демо-данные для показа</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; color: #556070">{{k.label}}</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">{{k.value}}</span>
+<span style="font-size: 13px; color: #556070">{{k.sub}}</span>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{isUsers}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #E3E6EB">
+<label style="flex: 1 1 260px; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid #D5DAE1; border-radius: 10px; color: #556070">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Поиск</span>
+<input type="search" placeholder="Имя, телефон или email" style="font: inherit; font-size: 14px; border: 0; outline: none; flex: 1; min-width: 0; background: transparent">
+</label>
+<div role="group" aria-label="Фильтр по роли" style="display: flex; background: #F0F2F5; border-radius: 10px; padding: 3px">
+<sc-for list="{{roleTabs}}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 980px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F7F8FA; color: #3A4556; text-align: left">
+<th scope="col" style="padding: 10px 16px; font-weight: 600">Пользователь</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Роль</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Город</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Статус</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Доступ до</th>
+<th scope="col" style="padding: 10px 16px; font-weight: 600; text-align: right">Действия</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{users}}" as="u" hint-placeholder-count="8">
+<tr style="border-top: 1px solid #EEF0F3">
+<td style="padding: 10px 16px"><span style="display: flex; flex-direction: column; gap: 2px"><strong>{{u.name}}</strong><span style="font-size: 13px; color: #556070">{{u.contact}}</span></span></td>
+<td style="padding: 10px">{{u.role}}</td>
+<td style="padding: 10px; color: #3A4556">{{u.city}}</td>
+<td style="padding: 10px"><span style="{{u.badge}}">{{u.status}}</span></td>
+<td style="padding: 10px; font-variant-numeric: tabular-nums">{{u.until}}</td>
+<td style="padding: 8px 16px; text-align: right"><span style="display: inline-flex; gap: 8px">
+<button type="button" onClick="{{u.extend}}" style="font: inherit; font-size: 13px; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2443B8; background: #FFFFFF; color: #2443B8; cursor: pointer; white-space: nowrap">+30 дней</button>
+<button type="button" onClick="{{u.block}}" style="{{u.blockStyle}}">{{u.blockLabel}}</button>
+</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isPayments}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; overflow-x: auto">
+<table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F7F8FA; color: #3A4556; text-align: left">
+<th scope="col" style="padding: 10px 16px; font-weight: 600">Дата</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Пользователь</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Тариф</th>
+<th scope="col" style="padding: 10px; font-weight: 600; text-align: right">Сумма</th>
+<th scope="col" style="padding: 10px; font-weight: 600">Статус</th>
+<th scope="col" style="padding: 10px 16px; font-weight: 600">№ платежа Tip Top Pay</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{payments}}" as="p" hint-placeholder-count="6">
+<tr style="border-top: 1px solid #EEF0F3">
+<td style="padding: 12px 16px; font-variant-numeric: tabular-nums">{{p.date}}</td>
+<td style="padding: 12px; font-weight: 600">{{p.user}}</td>
+<td style="padding: 12px">{{p.plan}}</td>
+<td style="padding: 12px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{p.sum}}</td>
+<td style="padding: 12px"><span style="{{p.badge}}">{{p.status}}</span></td>
+<td style="padding: 12px 16px; color: #556070; font-variant-numeric: tabular-nums">{{p.id}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{isReports}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{reports}}" as="r" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<span style="width: 40px; height: 40px; border-radius: 10px; background: #FFF4DF; color: #7A4B00; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"></path></svg></span>
+<span style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 15px">{{r.reason}}</strong><span style="font-size: 14px; color: #556070">{{r.detail}}</span></span>
+<span style="display: flex; gap: 8px">
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 700; height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: #0E1525; color: #FFFFFF; cursor: pointer">Скрыть товар</button>
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 700; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #0E1525; cursor: pointer">Отклонить</button>
+</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+const USERS = [
+  { name: 'ДСП-Центр', contact: '+7 701 555 01 10 · info@dsp-center.kz', role: 'seller', city: 'Алматы', status: 'active', until: '02.12.2026' },
+  { name: 'Асет Б.', contact: '+7 707 555 02 11 · aset@mail.kz', role: 'buyer', city: 'Алматы', status: 'trial', until: '12.11.2026' },
+  { name: 'Мебель-Опт', contact: '+7 702 555 03 12 · opt@mebel.kz', role: 'seller', city: 'Астана', status: 'active', until: '28.11.2026' },
+  { name: 'Мастер Мебель', contact: '+7 705 555 04 13 · master@mail.kz', role: 'seller', city: 'Алматы', status: 'expired', until: '08.11.2026' },
+  { name: 'Айгерим К.', contact: '+7 747 555 05 14 · aigerim@mail.kz', role: 'buyer', city: 'Шымкент', status: 'active', until: '19.11.2026' },
+  { name: 'СтройДом', contact: '+7 701 555 06 15 · stroydom@mail.kz', role: 'seller', city: 'Шымкент', status: 'trial', until: '11.11.2026' },
+  { name: 'Ерлан Т.', contact: '+7 708 555 07 16 · erlan@mail.kz', role: 'buyer', city: 'Караганда', status: 'blocked', until: '—' },
+  { name: 'ТехноПлит', contact: '+7 700 555 08 17 · plit@mail.kz', role: 'seller', city: 'Астана', status: 'active', until: '05.12.2026' }
+];
+const ST = {
+  active: ['Подписка', 'background: #E7F5EE; color: #0F6B41'],
+  trial: ['Пробный', 'background: #EAEEFB; color: #1C3594'],
+  expired: ['Истекла', 'background: #FFF4DF; color: #7A4B00'],
+  blocked: ['Заблокирован', 'background: #F0F2F5; color: #3A4556']
+};
+const ICONS = ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', 'M3 6h18v12H3zM3 10h18', 'M4 21V4M4 4h12l-2 4 2 4H4'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'users', role: 'all', users: USERS.map((u) => Object.assign({}, u)) }; }
+  upd(i, patch) { const users = this.state.users.slice(); users[i] = Object.assign({}, users[i], patch); this.setState({ users }); }
+  renderVals() {
+    const s = this.state;
+    const menu = [['users', 'Пользователи', ''], ['payments', 'Платежи', ''], ['reports', 'Жалобы', '3']].map(([k, label, badge], i) => {
+      const on = s.tab === k;
+      return { label, icon: ICONS[i], badge, hasBadge: !!badge, current: on ? 'page' : 'false', pick: () => this.setState({ tab: k }),
+        style: 'font: inherit; display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 44px; border: 0; border-radius: 10px; cursor: pointer; font-size: 15px; ' + (on ? 'background: #1F2A44; color: #FFFFFF; font-weight: 700' : 'background: transparent; color: #B9C2D3; font-weight: 500') };
+    });
+    const pill = (on) => 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 0 12px; height: 36px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070');
+    const roleTabs = [['all', 'Все'], ['seller', 'Продавцы'], ['buyer', 'Покупатели']].map(([k, label]) => ({ label, pressed: k === s.role ? 'true' : 'false', style: pill(k === s.role), pick: () => this.setState({ role: k }) }));
+    const users = s.users.map((u, i) => ({ u, i })).filter(({ u }) => s.role === 'all' || u.role === s.role).map(({ u, i }) => {
+      const blocked = u.status === 'blocked';
+      return Object.assign({}, u, {
+        role: u.role === 'seller' ? 'Продавец' : 'Покупатель',
+        status: ST[u.status][0], badge: 'font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; ' + ST[u.status][1],
+        extend: () => this.upd(i, { status: 'active', until: '10.12.2026' }),
+        block: () => this.upd(i, blocked ? { status: 'expired', until: '—' } : { status: 'blocked', until: '—' }),
+        blockLabel: blocked ? 'Разблокировать' : 'Заблокировать',
+        blockStyle: 'font: inherit; font-size: 13px; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #3A4556; cursor: pointer; white-space: nowrap'
+      });
+    });
+    const count = (st) => String(s.users.filter((u) => u.status === st).length);
+    const kpis = s.tab === 'payments'
+      ? [{ label: 'Выручка за ноябрь', value: '529 936 ₸', sub: '64 платежа' }, { label: 'Продавцы', value: '419 958 ₸', sub: '42 × 9 999 ₸' }, { label: 'Покупатели', value: '109 978 ₸', sub: '22 × 4 999 ₸' }, { label: 'Возвраты', value: '1', sub: '4 999 ₸' }]
+      : [{ label: 'Пользователей', value: String(s.users.length), sub: 'в демо-списке' }, { label: 'Активных подписок', value: count('active'), sub: 'оплачено' }, { label: 'В пробном периоде', value: count('trial'), sub: '3 дня бесплатно' }, { label: 'Истекло / заблокировано', value: String(+count('expired') + +count('blocked')), sub: 'без доступа' }];
+    const pb = (ok) => 'font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; ' + (ok ? 'background: #E7F5EE; color: #0F6B41' : 'background: #FFF4DF; color: #7A4B00');
+    const payments = [
+      ['10.11.2026 14:32', 'ДСП-Центр', 'Продавец', '9 999 ₸', true, 'TTP-482 913'],
+      ['10.11.2026 11:05', 'Айгерим К.', 'Покупатель', '4 999 ₸', true, 'TTP-482 877'],
+      ['09.11.2026 18:47', 'ТехноПлит', 'Продавец', '9 999 ₸', true, 'TTP-482 640'],
+      ['08.11.2026 09:12', 'Ерлан Т.', 'Покупатель', '4 999 ₸', false, 'TTP-482 311'],
+      ['05.11.2026 16:20', 'Мебель-Опт', 'Продавец', '9 999 ₸', true, 'TTP-481 902']
+    ].map((p) => ({ date: p[0], user: p[1], plan: p[2], sum: p[3], status: p[4] ? 'Оплачен' : 'Возврат', badge: pb(p[4]), id: p[5] }));
+    const reports = [
+      { reason: 'Неверная цена', detail: 'Товар «ЛДСП Cherry 523 × 478» у «Мастер Мебель» — покупатель Асет Б., сегодня' },
+      { reason: 'Товара нет в наличии', detail: 'Товар «МДФ 2800 × 2070 × 16» у «ДСП-Центр» — покупатель Айгерим К., вчера' },
+      { reason: 'Подозрение на мошенничество', detail: 'Продавец «СтройДом» просит предоплату на карту — покупатель Ерлан Т., 2 дня назад' }
+    ];
+    const titles = { users: 'Пользователи', payments: 'Платежи', reports: 'Жалобы' };
+    return { menu, roleTabs, users, kpis, payments, reports, title: titles[s.tab],
+      isUsers: s.tab === 'users', isPayments: s.tab === 'payments', isReports: s.tab === 'reports' };
+  }
+}
+</script>
+</body>
+</html>

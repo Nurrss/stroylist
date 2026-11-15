@@ -1,0 +1,328 @@
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.catalog.router import visible_products
+from app.core.audit import audit
+from app.core.db import get_db, utcnow
+from app.core.deps import has_active_access, require_active_access
+from app.core.errors import err
+from app.excel import requests_xlsx
+from app.excel.writer import XLSX_MEDIA, xlsx_response_headers
+from app.products.models import Product
+from app.requests.models import CartItem, Request, RequestItem
+from app.requests.schemas import (
+    CartGroup,
+    CartLine,
+    CartOut,
+    CartQtyIn,
+    RequestDetail,
+    RequestList,
+    Status,
+    StatusIn,
+    SubmitIn,
+    SubmitOut,
+)
+from app.requests.service import TRANSITIONS, detail, get_owned, list_requests, party
+from app.users.models import User
+
+buyer_router = APIRouter(prefix="/api/buyer", tags=["buyer-requests"])
+seller_router = APIRouter(prefix="/api/seller/requests", tags=["seller-requests"])
+buyer = require_active_access("buyer")
+seller = require_active_access("seller")
+
+
+def _filename(number: int | str, d: date | None = None) -> str:
+    return f"zayavka-{number}-{(d or date.today()).isoformat()}.xlsx"
+
+
+# ---- cart (draft) ----------------------------------------------------------------------------
+
+
+async def build_cart(db: AsyncSession, user: User) -> CartOut:
+    rows = (
+        await db.execute(
+            select(CartItem, Product, User)
+            .join(Product, Product.id == CartItem.product_id)
+            .join(User, User.id == Product.seller_id)
+            .where(CartItem.buyer_id == user.id)
+            .order_by(User.name, CartItem.created_at, CartItem.id)
+        )
+    ).all()
+    groups: dict[uuid.UUID, CartGroup] = {}
+    for ci, p, s in rows:
+        g = groups.get(s.id)
+        if g is None:
+            g = groups[s.id] = CartGroup(seller_id=s.id, seller_name=s.name, seller_city=s.city, lines=[], total_kzt=0)
+        available = (not p.is_hidden) and p.qty > 0 and has_active_access(s)
+        qty = min(ci.qty, p.qty) if p.qty > 0 else ci.qty
+        line = CartLine(
+            product_id=p.id,
+            material=p.material,
+            width_mm=p.width_mm,
+            length_mm=p.length_mm,
+            thickness_mm=p.thickness_mm,
+            price_kzt=p.price_kzt,
+            city=p.city,
+            stock=p.qty,
+            qty=qty,
+            sum_kzt=p.price_kzt * qty,
+            available=available,
+        )
+        g.lines.append(line)
+        if available:
+            g.total_kzt += line.sum_kzt
+    gl = list(groups.values())
+    return CartOut(
+        groups=gl, count=sum(len(g.lines) for g in gl), sellers=len(gl), total_kzt=sum(g.total_kzt for g in gl)
+    )
+
+
+@buyer_router.get("/cart", response_model=CartOut)
+async def get_cart(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    return await build_cart(db, user)
+
+
+@buyer_router.put("/cart/{product_id}", response_model=CartOut)
+async def put_cart(
+    product_id: uuid.UUID, body: CartQtyIn, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)
+):
+    p = await db.scalar(visible_products().where(Product.id == product_id))
+    if p is None:
+        raise err(404, "product_not_found")
+    qty = min(body.qty, p.qty)
+    stmt = insert(CartItem).values(buyer_id=user.id, product_id=p.id, qty=qty)
+    stmt = stmt.on_conflict_do_update(constraint="uq_cart_buyer_product", set_={"qty": qty})
+    await db.execute(stmt)
+    await db.commit()
+    return await build_cart(db, user)
+
+
+@buyer_router.delete("/cart/{product_id}", response_model=CartOut)
+async def remove_cart(product_id: uuid.UUID, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    await db.execute(delete(CartItem).where(CartItem.buyer_id == user.id, CartItem.product_id == product_id))
+    await db.commit()
+    return await build_cart(db, user)
+
+
+@buyer_router.delete("/cart", response_model=CartOut)
+async def clear_cart(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    await db.execute(delete(CartItem).where(CartItem.buyer_id == user.id))
+    await db.commit()
+    return await build_cart(db, user)
+
+
+@buyer_router.get("/cart/export.xlsx")
+async def export_cart(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    cart = await build_cart(db, user)
+    groups = []
+    for g in cart.groups:
+        s = await db.get(User, g.seller_id)
+        groups.append(
+            {
+                "seller": party(s).model_dump(),
+                "items": [
+                    {
+                        "material": ln.material,
+                        "width_mm": ln.width_mm,
+                        "length_mm": ln.length_mm,
+                        "thickness_mm": ln.thickness_mm,
+                        "qty": ln.qty,
+                        "price_kzt": ln.price_kzt,
+                    }
+                    for ln in g.lines
+                    if ln.available
+                ],
+            }
+        )
+    data = requests_xlsx.draft(user.locale, party(user).model_dump(), groups)
+    return Response(
+        data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(f"zayavka-chernovik-{date.today().isoformat()}.xlsx")
+    )
+
+
+@buyer_router.post("/cart/submit", response_model=SubmitOut)
+async def submit(body: SubmitIn, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    """One transaction: one request per seller, items snapshotted, draft cleared."""
+    rows = (
+        await db.execute(
+            select(CartItem, Product, User)
+            .join(Product, Product.id == CartItem.product_id)
+            .join(User, User.id == Product.seller_id)
+            .where(CartItem.buyer_id == user.id)
+            .with_for_update(of=[CartItem, Product])
+        )
+    ).all()
+    if not rows:
+        raise err(400, "cart_empty")
+    problems = []
+    for ci, p, s in rows:
+        if p.is_hidden or not has_active_access(s):
+            problems.append({"product_id": str(p.id), "code": "unavailable"})
+        elif ci.qty < 1 or ci.qty > p.qty:
+            problems.append({"product_id": str(p.id), "code": "qty_exceeds_stock", "stock": p.qty})
+    if problems:
+        raise err(409, "cart_invalid", items=problems)
+    comment = body.comment.strip()
+    created: list[Request] = []
+    by_seller: dict[uuid.UUID, list[tuple[CartItem, Product]]] = {}
+    for ci, p, s in rows:
+        by_seller.setdefault(s.id, []).append((ci, p))
+    for seller_id, lines in by_seller.items():
+        r = Request(buyer_id=user.id, seller_id=seller_id, status="new", comment=comment)
+        db.add(r)
+        await db.flush()
+        for ci, p in lines:
+            db.add(
+                RequestItem(
+                    request_id=r.id,
+                    product_id=p.id,
+                    material=p.material,
+                    width_mm=p.width_mm,
+                    length_mm=p.length_mm,
+                    thickness_mm=p.thickness_mm,
+                    price_kzt=p.price_kzt,
+                    city=p.city,
+                    qty_requested=ci.qty,
+                )
+            )
+        audit(db, user.id, "request.create", f"request:{r.id}", {"seller_id": str(seller_id)})
+        created.append(r)
+    await db.execute(delete(CartItem).where(CartItem.buyer_id == user.id))
+    await db.commit()
+    out = []
+    for r in created:
+        await db.refresh(r)
+        out.append(await detail(db, r, as_role="buyer"))
+    return SubmitOut(requests=out)
+
+
+# ---- buyer: my requests ----------------------------------------------------------------------
+
+
+async def _xlsx_dicts(db: AsyncSession, reqs: list[RequestDetail], me: User, as_role: str) -> list[dict]:
+    out = []
+    for d in reqs:
+        out.append(
+            {
+                "number": d.number,
+                "created_at": d.created_at,
+                "status": d.status,
+                "comment": d.comment,
+                "counterpart": d.counterpart.model_dump(),
+                "buyer": party(me).model_dump() if as_role == "buyer" else d.counterpart.model_dump(),
+                "seller": d.counterpart.model_dump() if as_role == "buyer" else party(me).model_dump(),
+                "items": [
+                    {
+                        "material": i.material,
+                        "width_mm": i.width_mm,
+                        "length_mm": i.length_mm,
+                        "thickness_mm": i.thickness_mm,
+                        "qty": i.qty_requested,
+                        "price_kzt": i.price_kzt,
+                    }
+                    for i in d.items
+                ],
+            }
+        )
+    return out
+
+
+async def _export_list(db: AsyncSession, user: User, as_role: str, status: str | None) -> Response:
+    briefs, _ = await list_requests(db, as_role=as_role, user=user, status=status)
+    details = []
+    for b in briefs:
+        r = await db.get(Request, b.id)
+        details.append(await detail(db, r, as_role=as_role))
+    data = requests_xlsx.request_list(user.locale, await _xlsx_dicts(db, details, user, as_role), viewer_role=as_role)
+    return Response(
+        data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(f"zayavki-{date.today().isoformat()}.xlsx")
+    )
+
+
+async def _export_one(db: AsyncSession, user: User, as_role: str, request_id: uuid.UUID) -> Response:
+    r = await get_owned(db, request_id, as_role=as_role, user=user)
+    if r is None:
+        raise err(404, "request_not_found")
+    d = await detail(db, r, as_role=as_role)
+    data = requests_xlsx.single_request(user.locale, (await _xlsx_dicts(db, [d], user, as_role))[0])
+    return Response(
+        data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(_filename(r.number, r.created_at.date()))
+    )
+
+
+@buyer_router.get("/requests", response_model=RequestList)
+async def my_requests(status: Status | None = None, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    items, counts = await list_requests(db, as_role="buyer", user=user, status=status)
+    return RequestList(items=items, counts=counts)
+
+
+@buyer_router.get("/requests/export.xlsx")
+async def my_requests_xlsx(
+    status: Status | None = None, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)
+):
+    return await _export_list(db, user, "buyer", status)
+
+
+@buyer_router.get("/requests/{request_id}", response_model=RequestDetail)
+async def my_request(request_id: uuid.UUID, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    r = await get_owned(db, request_id, as_role="buyer", user=user)
+    if r is None:
+        raise err(404, "request_not_found")
+    return await detail(db, r, as_role="buyer")
+
+
+@buyer_router.get("/requests/{request_id}/export.xlsx")
+async def my_request_xlsx(request_id: uuid.UUID, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    return await _export_one(db, user, "buyer", request_id)
+
+
+# ---- seller: incoming requests ---------------------------------------------------------------
+
+
+@seller_router.get("", response_model=RequestList)
+async def incoming(status: Status | None = None, user: User = Depends(seller), db: AsyncSession = Depends(get_db)):
+    items, counts = await list_requests(db, as_role="seller", user=user, status=status)
+    return RequestList(items=items, counts=counts)
+
+
+@seller_router.get("/export.xlsx")
+async def incoming_xlsx(
+    status: Status | None = Query(default=None), user: User = Depends(seller), db: AsyncSession = Depends(get_db)
+):
+    return await _export_list(db, user, "seller", status)
+
+
+@seller_router.get("/{request_id}", response_model=RequestDetail)
+async def incoming_one(request_id: uuid.UUID, user: User = Depends(seller), db: AsyncSession = Depends(get_db)):
+    r = await get_owned(db, request_id, as_role="seller", user=user)
+    if r is None:
+        raise err(404, "request_not_found")
+    return await detail(db, r, as_role="seller")
+
+
+@seller_router.get("/{request_id}/export.xlsx")
+async def incoming_one_xlsx(request_id: uuid.UUID, user: User = Depends(seller), db: AsyncSession = Depends(get_db)):
+    return await _export_one(db, user, "seller", request_id)
+
+
+@seller_router.patch("/{request_id}/status", response_model=RequestDetail)
+async def set_status(
+    request_id: uuid.UUID, body: StatusIn, user: User = Depends(seller), db: AsyncSession = Depends(get_db)
+):
+    r = await get_owned(db, request_id, as_role="seller", user=user, lock=True)
+    if r is None:
+        raise err(404, "request_not_found")
+    if body.status not in TRANSITIONS[r.status]:
+        raise err(409, "bad_transition", current=r.status)
+    old = r.status
+    r.status = body.status
+    r.updated_at = utcnow()
+    audit(db, user.id, "request.status", f"request:{r.id}", {"from": old, "to": body.status, "number": r.number})
+    await db.commit()
+    return await detail(db, r, as_role="seller")

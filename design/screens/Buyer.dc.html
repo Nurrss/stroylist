@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — каталог покупателя</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+input:focus,select:focus{outline:2px solid #2443B8;outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-direction: column">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<div style="padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0E1525">
+<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-size: 19px; font-weight: 800; letter-spacing: -0.02em">Stroylist</span>
+</a>
+<span style="background: #E7F5EE; color: #0F6B41; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px">{{t.role}}</span>
+<label style="flex: 1 1 320px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; color: #556070; background: #F7F8FA">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{t.search}}</span>
+<input type="search" placeholder="{{t.search_ph}}" style="font: inherit; font-size: 15px; border: 0; outline: none; flex: 1; min-width: 0; background: transparent">
+</label>
+<a href="BuyerRequest.dc.html" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #D5DAE1; color: #0E1525; font-size: 15px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>{{t.my_req}}</a>
+<div role="group" aria-label="Язык" style="display: flex; background: #F0F2F5; border-radius: 10px; padding: 3px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="{{l.style}}">{{l.label}}</button>
+</sc-for>
+</div>
+<a href="Pricing.dc.html" style="display: flex; align-items: center; gap: 8px; background: #2443B8; color: #FFFFFF; font-size: 15px; font-weight: 600; padding: 11px 16px; border-radius: 10px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 17.8 5.7 21.2 7 14.2 2 9.4l7-.9z"></path></svg>
+{{t.subscribe}} · 4 999 ₸
+</a>
+<button type="button" aria-label="{{t.profile}}" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #0E1525; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer">АС</button>
+</div>
+</header>
+
+<div style="max-width: 1360px; width: 100%; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<aside aria-label="{{t.filters}}" style="flex: 1 1 260px; max-width: 100%; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 22px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 18px; font-weight: 800">{{t.filters}}</span>
+<button type="button" onClick="{{reset}}" style="font: inherit; font-size: 14px; font-weight: 600; color: #2443B8; background: none; border: 0; padding: 8px 0; cursor: pointer">{{t.reset}}</button>
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px">
+<legend style="font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; color: #3A4556">{{t.city}}</legend>
+<sc-for list="{{cityOpts}}" as="c" hint-placeholder-count="6">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 15px; cursor: pointer">
+<input type="checkbox" checked="{{c.on}}" onChange="{{c.toggle}}" style="width: 18px; height: 18px; margin: 0; accent-color: #2443B8">
+<span style="flex: 1">{{c.name}}</span>
+<span style="font-size: 13px; color: #556070; font-variant-numeric: tabular-nums">{{c.count}}</span>
+</label>
+</sc-for>
+</fieldset>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px">
+<legend style="font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 8px; color: #3A4556">{{t.material}}</legend>
+<sc-for list="{{matOpts}}" as="m" hint-placeholder-count="5">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 15px; cursor: pointer">
+<input type="checkbox" checked="{{m.on}}" onChange="{{m.toggle}}" style="width: 18px; height: 18px; margin: 0; accent-color: #2443B8">
+<span style="{{m.sw}}"></span>
+<span style="flex: 1">{{m.name}}</span>
+</label>
+</sc-for>
+</fieldset>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 700; color: #3A4556">{{t.sizes}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #556070">{{t.w_from}}<input inputmode="numeric" placeholder="0" style="font: inherit; font-size: 14px; height: 40px; padding: 0 10px; border: 1px solid #D5DAE1; border-radius: 8px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #556070">{{t.w_to}}<input inputmode="numeric" placeholder="3000" style="font: inherit; font-size: 14px; height: 40px; padding: 0 10px; border: 1px solid #D5DAE1; border-radius: 8px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #556070">{{t.l_from}}<input inputmode="numeric" placeholder="0" style="font: inherit; font-size: 14px; height: 40px; padding: 0 10px; border: 1px solid #D5DAE1; border-radius: 8px; min-width: 0"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #556070">{{t.l_to}}<input inputmode="numeric" placeholder="3000" style="font: inherit; font-size: 14px; height: 40px; padding: 0 10px; border: 1px solid #D5DAE1; border-radius: 8px; min-width: 0"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #556070">{{t.thick}}
+<select style="font: inherit; font-size: 14px; height: 40px; padding: 0 8px; border: 1px solid #D5DAE1; border-radius: 8px; background: #FFFFFF; color: #0E1525"><option>{{t.any}}</option><option>3</option><option>12,5</option><option>16</option><option>18</option></select>
+</label>
+</div>
+</aside>
+
+<main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">{{t.found}} <span style="color: #2443B8">{{count}}</span></h1>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #556070">{{t.sort}}
+<select style="font: inherit; font-size: 14px; height: 42px; padding: 0 10px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF; color: #0E1525"><option>{{t.s_new}}</option><option>{{t.s_cheap}}</option><option>{{t.s_qty}}</option></select>
+</label>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{c.remove}}" aria-label="{{c.aria}}" style="display: flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: #EAEEFB; color: #1C3594; cursor: pointer">{{c.name}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</sc-for>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; overflow-x: auto">
+<table style="width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="background: #F7F8FA; color: #3A4556; text-align: left; font-size: 14px">
+<th scope="col" style="padding: 12px 16px; font-weight: 600">{{t.material}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">{{t.size}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">{{t.qty}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">{{t.price}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600">{{t.city}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600">{{t.seller}}</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">{{t.contact}}</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 600; text-align: right">{{t.req_col}}</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{items}}" as="r" hint-placeholder-count="10">
+<tr style="border-top: 1px solid #EEF0F3">
+<td style="padding: 12px 16px"><span style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span style="{{r.sw}}"></span>{{r.mat}}</span></td>
+<td style="padding: 12px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.size}}</td>
+<td style="padding: 12px; text-align: right; font-variant-numeric: tabular-nums">{{r.qty}}</td>
+<td style="padding: 12px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap">{{r.price}}</td>
+<td style="padding: 12px; color: #3A4556">{{r.city}}</td>
+<td style="padding: 12px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{r.seller}}</span><span style="font-size: 13px; color: #556070">{{r.upd}}</span></span></td>
+<td style="padding: 8px 12px; text-align: right"><span style="display: inline-flex; gap: 8px; align-items: center; justify-content: flex-end">
+<a href="https://wa.me/77015550000" aria-label="WhatsApp" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 10px; background: #E7F5EE; color: #0F6B41; font-weight: 700; font-size: 14px; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.2-4.6A9 9 0 1 1 21 12z"></path></svg>WhatsApp</a>
+<sc-if value="{{r.shown}}" hint-placeholder-val="{{ false }}"><a href="tel:+77015550000" style="display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 10px; background: #EAEEFB; color: #1C3594; font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums">{{r.phone}}</a></sc-if>
+<sc-if value="{{r.hidden}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{r.reveal}}" style="font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2443B8; background: #FFFFFF; color: #2443B8; cursor: pointer; white-space: nowrap">{{t.show_phone}}</button></sc-if>
+</span></td>
+<td style="padding: 8px 16px; text-align: right"><button type="button" onClick="{{r.toggle}}" aria-pressed="{{r.pressed}}" style="{{r.cartStyle}}">{{r.cartLabel}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 48px 24px; text-align: center; color: #556070; font-size: 15px">{{t.empty}}</div>
+</sc-if>
+</div>
+<sc-if value="{{hasCart}}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: #0E1525; color: #FFFFFF; border-radius: 16px; padding: 14px 16px 14px 22px; box-shadow: 0 16px 40px -12px rgba(14,21,37,0.45)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2A531" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+<span style="flex: 1 1 auto; font-size: 15px"><strong>{{cartTitle}}</strong> <span style="color: #B9C2D3">{{cartSub}}</span></span>
+<button type="button" onClick="{{clearCart}}" style="font: inherit; font-size: 14px; font-weight: 600; height: 44px; padding: 0 14px; border: 1px solid #3A4556; border-radius: 10px; background: transparent; color: #FFFFFF; cursor: pointer">{{t.clear}}</button>
+<a href="BuyerRequest.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px; background: #F2A531; color: #0E1525; font-size: 15px; font-weight: 700">{{t.checkout}}</a>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+const DICT = {
+  ru: { role: 'Покупатель', subscribe: 'Подписка', profile: 'Профиль', search: 'Поиск', search_ph: 'Материал, например «ЛДСП Cherry 16»',
+    filters: 'Фильтры', reset: 'Сбросить', city: 'Город', material: 'Материал', sizes: 'Размеры, мм', w_from: 'Ширина от', w_to: 'до', l_from: 'Длина от', l_to: 'до', thick: 'Толщина', any: 'Любая',
+    found: 'Найдено товаров:', sort: 'Сортировка', s_new: 'Сначала новые', s_cheap: 'Сначала дешёвые', s_qty: 'По количеству',
+    size: 'Ш × Д × Т, мм', qty: 'Кол-во', price: 'Цена/шт', seller: 'Продавец', contact: 'Контакт', show_phone: 'Показать телефон', pcs: 'шт',
+    upd: ['сегодня', 'вчера', '2 дня назад'], req_col: 'Заявка', add: '+ В заявку', added: '✓ В заявке', clear: 'Очистить', checkout: 'Оформить заявку →', my_req: 'Мои заявки', c_items: 'В заявке: {n} тов.', c_sellers: 'от {m} продавц.', remove: 'Убрать фильтр', empty: 'Ничего не найдено. Попробуйте выбрать другой город.' },
+  kz: { role: 'Сатып алушы', subscribe: 'Жазылым', profile: 'Профиль', search: 'Іздеу', search_ph: 'Материал, мысалы «ЛДСП Cherry 16»',
+    filters: 'Сүзгілер', reset: 'Тазарту', city: 'Қала', material: 'Материал', sizes: 'Өлшемдер, мм', w_from: 'Ені бастап', w_to: 'дейін', l_from: 'Ұзындығы бастап', l_to: 'дейін', thick: 'Қалыңдығы', any: 'Кез келген',
+    found: 'Табылған тауарлар:', sort: 'Сұрыптау', s_new: 'Алдымен жаңалары', s_cheap: 'Алдымен арзандары', s_qty: 'Саны бойынша',
+    size: 'Е × Ұ × Қ, мм', qty: 'Саны', price: 'Бағасы/дана', seller: 'Сатушы', contact: 'Байланыс', show_phone: 'Телефонды көрсету', pcs: 'дана',
+    upd: ['бүгін', 'кеше', '2 күн бұрын'], req_col: 'Өтінім', add: '+ Өтінімге', added: '✓ Өтінімде', clear: 'Тазарту', checkout: 'Өтінімді рәсімдеу →', my_req: 'Менің өтінімдерім', c_items: 'Өтінімде: {n} тауар', c_sellers: '{m} сатушыдан', remove: 'Сүзгіні алып тастау', empty: 'Ештеңе табылмады. Басқа қаланы таңдап көріңіз.' },
+  en: { role: 'Buyer', subscribe: 'Subscribe', profile: 'Profile', search: 'Search', search_ph: 'Material, e.g. “Chipboard Cherry 16”',
+    filters: 'Filters', reset: 'Reset', city: 'City', material: 'Material', sizes: 'Size, mm', w_from: 'Width from', w_to: 'to', l_from: 'Length from', l_to: 'to', thick: 'Thickness', any: 'Any',
+    found: 'Items found:', sort: 'Sort', s_new: 'Newest first', s_cheap: 'Cheapest first', s_qty: 'By quantity',
+    size: 'W × L × T, mm', qty: 'Qty', price: 'Price/pc', seller: 'Seller', contact: 'Contact', show_phone: 'Show phone', pcs: 'pcs',
+    upd: ['today', 'yesterday', '2 days ago'], req_col: 'Request', add: '+ Add to request', added: '✓ In request', clear: 'Clear', checkout: 'Review request →', my_req: 'My requests', c_items: '{n} products in request', c_sellers: 'from {m} sellers', remove: 'Remove filter', empty: 'Nothing found. Try another city.' }
+};
+const CITIES = {
+  ru: ['Алматы', 'Астана', 'Шымкент', 'Караганда', 'Актобе', 'Атырау'],
+  kz: ['Алматы', 'Астана', 'Шымкент', 'Қарағанды', 'Ақтөбе', 'Атырау'],
+  en: ['Almaty', 'Astana', 'Shymkent', 'Karaganda', 'Aktobe', 'Atyrau']
+};
+const MATS = [['ЛДСП', '#9A4F3C'], ['МДФ', '#C9B79A'], ['Фанера', '#D9B77A'], ['ДВП', '#B08A62'], ['Гипсокартон', '#C8CDD3']];
+const DATA = [
+  ['ЛДСП Bkwalnut', 0, '400 × 751 × 16', 12, 1200, 'ДСП-Центр', 0, 0, '#5A3A2A'],
+  ['ЛДСП Eichesil', 0, '638 × 638 × 16', 17, 1600, 'ДСП-Центр', 0, 0, '#2E4650'],
+  ['ЛДСП Cherry', 1, '2750 × 1830 × 16', 9, 21500, 'Мебель-Опт', 0, 1, '#9A4F3C'],
+  ['МДФ', 0, '2800 × 2070 × 16', 25, 14500, 'ДСП-Центр', 1, 0, '#C9B79A'],
+  ['Фанера ФК', 2, '1525 × 1525 × 18', 40, 9800, 'СтройДом', 2, 2, '#D9B77A'],
+  ['Гипсокартон', 1, '2500 × 1200 × 12,5', 120, 2600, 'ТехноПлит', 4, 0, '#C8CDD3'],
+  ['ЛДСП Cherry', 0, '523 × 478 × 16', 11, 1100, 'Мастер Мебель', 0, 1, '#9A4F3C'],
+  ['ДВП', 3, '2440 × 1220 × 3', 60, 2900, 'КарСтрой', 3, 1, '#B08A62'],
+  ['ЛДСП Bkwalnut', 4, '507 × 485 × 16', 12, 1100, 'Ақтөбе Плит', 0, 2, '#5A3A2A'],
+  ['МДФ', 5, '2800 × 2070 × 18', 14, 16900, 'Атырау Мебель', 1, 0, '#C9B79A'],
+  ['Фанера ФК', 1, '1525 × 1525 × 12', 32, 7400, 'ТехноПлит', 2, 1, '#D9B77A'],
+  ['ЛДСП Eichesil', 2, '2800 × 2070 × 16', 6, 23800, 'СтройДом', 0, 0, '#2E4650']
+];
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const sw = (hex) => 'width: 14px; height: 14px; border-radius: 4px; flex: none; background: ' + hex;
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'ru', cities: [0, 1], mats: [], shown: {}, cart: [0, 1, 2] }; }
+  toggle(key, v) { const cur = this.state[key]; this.setState({ [key]: cur.indexOf(v) === -1 ? cur.concat([v]) : cur.filter((x) => x !== v) }); }
+  renderVals() {
+    const s = this.state;
+    const lang = s.lang;
+    const t = DICT[lang];
+    const C = CITIES[lang];
+    const langs = [['kz', 'KZ'], ['ru', 'RU'], ['en', 'EN']].map(([code, label]) => {
+      const on = code === lang;
+      return { label, pressed: on ? 'true' : 'false', pick: () => this.setState({ lang: code }),
+        style: 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; height: 38px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070') };
+    });
+    const cityOpts = C.map((name, i) => ({ name, on: s.cities.indexOf(i) !== -1, count: String(DATA.filter((d) => d[1] === i).length), toggle: () => this.toggle('cities', i) }));
+    const matOpts = MATS.map(([name, hex], i) => ({ name, sw: sw(hex), on: s.mats.indexOf(i) !== -1, toggle: () => this.toggle('mats', i) }));
+    const items = DATA.map((d, idx) => ({ d, idx })).filter(({ d }) =>
+      (s.cities.length === 0 || s.cities.indexOf(d[1]) !== -1) &&
+      (s.mats.length === 0 || s.mats.some((m) => d[0].indexOf(MATS[m][0]) === 0))
+    ).map(({ d, idx }) => ({
+      mat: d[0], city: C[d[1]], size: d[2], qty: d[3] + ' ' + t.pcs, price: fmt(d[4]) + ' ₸', seller: d[5], upd: t.upd[d[7]], sw: sw(d[8]),
+      shown: !!s.shown[idx], hidden: !s.shown[idx], phone: '+7 701 555 0' + String(10 + idx).slice(-2) + ' ' + String(30 + idx),
+      reveal: () => this.setState({ shown: Object.assign({}, s.shown, { [idx]: true }) }),
+      pressed: s.cart.indexOf(idx) !== -1 ? 'true' : 'false',
+      cartLabel: s.cart.indexOf(idx) !== -1 ? t.added : t.add,
+      cartStyle: 'font: inherit; font-size: 14px; font-weight: 700; height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; ' + (s.cart.indexOf(idx) !== -1 ? 'border: 0; background: #2443B8; color: #FFFFFF' : 'border: 1px solid #D5DAE1; background: #FFFFFF; color: #0E1525'),
+      toggle: () => this.setState({ cart: s.cart.indexOf(idx) !== -1 ? s.cart.filter((x) => x !== idx) : s.cart.concat([idx]) })
+    }));
+    const sellers = {}; s.cart.forEach((i) => { sellers[DATA[i][5]] = 1; });
+    const chips = s.cities.map((i) => ({ name: C[i], aria: t.remove + ': ' + C[i], remove: () => this.toggle('cities', i) }))
+      .concat(s.mats.map((m) => ({ name: MATS[m][0], aria: t.remove + ': ' + MATS[m][0], remove: () => this.toggle('mats', m) })));
+    return { t, langs, cityOpts, matOpts, items, chips, count: String(items.length), empty: items.length === 0,
+      hasCart: s.cart.length > 0, cartTitle: t.c_items.replace('{n}', s.cart.length), cartSub: t.c_sellers.replace('{m}', Object.keys(sellers).length), clearCart: () => this.setState({ cart: [] }),
+      reset: () => this.setState({ cities: [], mats: [] }) };
+  }
+}
+</script>
+</body>
+</html>

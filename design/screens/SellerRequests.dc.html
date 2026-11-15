@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — заявки продавца</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<div style="padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0E1525">
+<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-size: 19px; font-weight: 800; letter-spacing: -0.02em">Stroylist</span>
+</a>
+<span style="background: #EAEEFB; color: #1C3594; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px">Продавец</span>
+<div style="flex: 1"></div>
+<a href="Pricing.dc.html" style="display: flex; align-items: center; gap: 8px; background: #2443B8; color: #FFFFFF; font-size: 15px; font-weight: 600; padding: 11px 16px; border-radius: 10px">Подписка · 9 999 ₸</a>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav aria-label="Меню кабинета" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #E3E6EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="4">
+<a href="{{m.href}}" style="{{m.style}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg><span style="flex: 1">{{m.label}}</span>
+<sc-if value="{{m.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="background: #2443B8; color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px">{{newCount}}</span></sc-if></a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 720px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">Заявки</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<div role="group" aria-label="Фильтр по статусу" style="display: flex; background: #E9ECF0; border-radius: 10px; padding: 3px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="{{f.style}}">{{f.label}}</button></sc-for>
+</div>
+<button type="button" style="display: flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #0E1525; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F7A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>Скачать список в Excel</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{list}}" as="r" hint-placeholder-count="4">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="{{r.card}}">
+<span style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><strong style="font-size: 15px">{{r.n}}</strong><span style="{{r.badge}}">{{r.status}}</span></span>
+<span style="font-size: 15px; font-weight: 600">{{r.buyer}}</span>
+<span style="font-size: 13px; color: #556070">{{r.date}} · {{r.count}} · {{r.sum}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="flex: 999 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; gap: 10px; align-items: center"><h2 style="margin: 0; font-size: 22px; font-weight: 800">Заявка {{cur.n}}</h2><span style="{{cur.badge}}">{{cur.status}}</span></span>
+<span style="font-size: 14px; color: #556070">{{cur.date}}</span>
+</div>
+<button type="button" style="display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 700; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #0F6B41; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>Скачать в Excel</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; background: #F7F8FA; border-radius: 12px; padding: 14px 16px">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px"><span style="font-size: 13px; color: #556070">Покупатель</span><strong style="font-size: 16px">{{cur.buyer}}</strong><span style="font-size: 14px; color: #3A4556">{{cur.city}}</span></span>
+<a href="tel:+77075550211" style="display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px; background: #EAEEFB; color: #1C3594; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">{{cur.phone}}</a>
+<a href="https://wa.me/77075550211" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 10px; background: #E7F5EE; color: #0F6B41; font-size: 14px; font-weight: 700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.2-4.6A9 9 0 1 1 21 12z"></path></svg>WhatsApp</a>
+</div>
+
+<sc-if value="{{cur.hasComment}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #F2A531; padding: 2px 0 2px 12px"><span style="font-size: 13px; color: #556070">Комментарий покупателя</span><span style="font-size: 15px; line-height: 1.5">{{cur.comment}}</span></div>
+</sc-if>
+
+<div style="overflow-x: auto; border: 1px solid #E3E6EB; border-radius: 12px">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F7F8FA; color: #3A4556; text-align: left">
+<th scope="col" style="padding: 10px 14px; font-weight: 600">Материал</th>
+<th scope="col" style="padding: 10px; font-weight: 600; text-align: right">Ш × Д × Т, мм</th>
+<th scope="col" style="padding: 10px; font-weight: 600; text-align: right">Нужно / есть</th>
+<th scope="col" style="padding: 10px; font-weight: 600; text-align: right">Цена/шт</th>
+<th scope="col" style="padding: 10px 14px; font-weight: 600; text-align: right">Сумма</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{cur.rows}}" as="it" hint-placeholder-count="2">
+<tr style="border-top: 1px solid #EEF0F3">
+<td style="padding: 10px 14px; font-weight: 600">{{it.mat}}</td>
+<td style="padding: 10px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap">{{it.size}}</td>
+<td style="padding: 10px; text-align: right; font-variant-numeric: tabular-nums">{{it.qty}}</td>
+<td style="padding: 10px; text-align: right; font-variant-numeric: tabular-nums">{{it.price}}</td>
+<td style="padding: 10px 14px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{it.sum}}</td>
+</tr>
+</sc-for>
+<tr style="border-top: 1px solid #E3E6EB; background: #F7F8FA"><td colspan="4" style="padding: 12px 14px; font-weight: 700">Итого</td><td style="padding: 12px 14px; text-align: right; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums">{{cur.sum}}</td></tr>
+</tbody>
+</table>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="3"><button type="button" onClick="{{a.go}}" style="{{a.style}}">{{a.label}}</button></sc-for>
+</div>
+<span style="font-size: 13px; color: #556070">Покупатель видит статус заявки у себя в «Мои заявки». Количество на складе не списывается автоматически — поправьте его в таблице «Мои товары».</span>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const ST = { new: ['Новая', 'background: #EAEEFB; color: #1C3594'], work: ['В работе', 'background: #FFF4DF; color: #7A4B00'], done: ['Выполнена', 'background: #E7F5EE; color: #0F6B41'], rej: ['Отклонена', 'background: #F0F2F5; color: #3A4556'] };
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+const REQ = [
+  { n: '№ 1043', buyer: 'Асет Б.', city: 'Алматы', phone: '+7 707 555 02 11', date: '11.11.2026, 12:24', status: 'new', comment: 'Нужна доставка в Алатауский район, заберу в субботу.',
+    rows: [['ЛДСП Bkwalnut', '400 × 751 × 16', 6, 12, 1200], ['ЛДСП Eichesil', '638 × 638 × 16', 4, 17, 1600]] },
+  { n: '№ 1039', buyer: 'ИП Жумабеков', city: 'Алматы', phone: '+7 777 555 09 18', date: '10.11.2026, 17:02', status: 'new', comment: '',
+    rows: [['МДФ', '2800 × 2070 × 16', 10, 25, 14500]] },
+  { n: '№ 1035', buyer: 'Айгерим К.', city: 'Шымкент', phone: '+7 747 555 05 14', date: '09.11.2026, 10:40', status: 'work', comment: 'Если есть Cherry такого же размера — тоже возьму.',
+    rows: [['ЛДСП Cherry', '523 × 478 × 16', 11, 11, 1100], ['ЛДСП Cherry', '652 × 458 × 16', 4, 4, 1300]] },
+  { n: '№ 1022', buyer: 'Мебель Сервис', city: 'Алматы', phone: '+7 701 555 10 19', date: '02.11.2026, 15:15', status: 'done', comment: '',
+    rows: [['Фанера ФК', '1525 × 1525 × 18', 20, 40, 9800], ['ДВП', '1220 × 2440 × 3', 30, 60, 2900]] }
+];
+const ICONS = ['M3 4h18v16H3zM3 10h18M9 4v16', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', 'M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 17.8 5.7 21.2 7 14.2 2 9.4l7-.9z'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0, filter: 'all', status: REQ.map((r) => r.status) }; }
+  setStatus(i, st) { const status = this.state.status.slice(); status[i] = st; this.setState({ status }); }
+  renderVals() {
+    const s = this.state;
+    const menu = [['Мои товары', 'Seller.dc.html'], ['Заявки', 'SellerRequests.dc.html'], ['Профиль и склад', '#'], ['Подписка', 'Pricing.dc.html']].map(([label, href], i) => ({ label, href, icon: ICONS[i], hasBadge: i === 1,
+      style: 'display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 44px; border-radius: 10px; font-size: 15px; font-weight: ' + (i === 1 ? '700; background: #EAEEFB; color: #1C3594' : '500; color: #3A4556') }));
+    const pill = (on) => 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 0 12px; height: 36px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070');
+    const filters = [['all', 'Все'], ['new', 'Новые'], ['work', 'В работе'], ['done', 'Выполнены']].map(([k, label]) => ({ label, pressed: s.filter === k ? 'true' : 'false', style: pill(s.filter === k), pick: () => this.setState({ filter: k }) }));
+    const badge = (st) => 'font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; ' + ST[st][1];
+    const total = (r) => r.rows.reduce((a, x) => a + x[2] * x[4], 0);
+    const list = REQ.map((r, i) => ({ r, i })).filter(({ i }) => s.filter === 'all' || s.status[i] === s.filter).map(({ r, i }) => ({
+      n: r.n, buyer: r.buyer, date: r.date.split(',')[0], count: r.rows.length + ' тов.', sum: fmt(total(r)), status: ST[s.status[i]][0], badge: badge(s.status[i]),
+      pressed: s.sel === i ? 'true' : 'false', pick: () => this.setState({ sel: i }),
+      card: 'font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: #FFFFFF; color: #0E1525; ' + (s.sel === i ? 'border: 2px solid #2443B8' : 'border: 2px solid #E3E6EB') }));
+    const r = REQ[s.sel], st = s.status[s.sel];
+    const cur = { n: r.n, buyer: r.buyer, city: r.city, phone: r.phone, date: r.date, comment: r.comment, hasComment: !!r.comment, status: ST[st][0], badge: badge(st), sum: fmt(total(r)),
+      rows: r.rows.map((x) => ({ mat: x[0], size: x[1], qty: x[2] + ' / ' + x[3] + ' шт', price: fmt(x[4]), sum: fmt(x[2] * x[4]) })) };
+    const btn = (primary) => 'font: inherit; font-size: 15px; font-weight: 700; height: 46px; padding: 0 18px; border-radius: 10px; cursor: pointer; ' + (primary ? 'border: 0; background: #2443B8; color: #FFFFFF' : 'border: 1px solid #D5DAE1; background: #FFFFFF; color: #0E1525');
+    const acts = st === 'new' ? [['Принять в работу', 'work', true], ['Отклонить', 'rej', false]]
+      : st === 'work' ? [['Отметить выполненной', 'done', true], ['Отклонить', 'rej', false]]
+      : [['Вернуть в работу', 'work', false]];
+    const actions = acts.map(([label, to, p]) => ({ label, style: btn(p), go: () => this.setStatus(s.sel, to) }));
+    return { menu, filters, list, cur, actions, newCount: String(s.status.filter((x) => x === 'new').length) };
+  }
+}
+</script>
+</body>
+</html>

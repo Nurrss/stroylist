@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — восстановление пароля</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+input:focus{outline:2px solid #2443B8;outline-offset:1px;border-color:#2443B8}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0E1525; flex: 1 1 auto">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Stroylist</span>
+</a>
+<div role="group" aria-label="Язык" style="display: flex; background: #F0F2F5; border-radius: 10px; padding: 3px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="{{l.style}}">{{l.label}}</button>
+</sc-for>
+</div>
+</div>
+</header>
+
+<main style="flex: 1; display: flex; justify-content: center; padding: 56px 24px">
+<div style="width: 100%; max-width: 460px; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 20px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; align-self: flex-start">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px" aria-hidden="true">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="3"><span style="{{b}}"></span></sc-for>
+</div>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{t.h1}}</h1>
+<p style="margin: 0; font-size: 15px; color: #556070; line-height: 1.5">{{t.p1}}</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.phone}}<input type="tel" value="+7 701 555 01 23" style="font: inherit; font-weight: 400; font-size: 16px; height: 48px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px"></label>
+<button type="button" onClick="{{next}}" style="font: inherit; font-size: 16px; font-weight: 700; height: 52px; border: 0; border-radius: 12px; background: #2443B8; color: #FFFFFF; cursor: pointer">{{t.send}}</button>
+<a href="Auth.dc.html" style="text-align: center; font-size: 14px; font-weight: 600">{{t.back}}</a>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{t.h2}}</h1>
+<p style="margin: 0; font-size: 15px; color: #556070; line-height: 1.5">{{t.p2}} <strong style="color: #0E1525">+7 701 *** ** 23</strong></p>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{t.code}}</legend>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{digits}}" as="d" hint-placeholder-count="6">
+<input inputmode="numeric" maxlength="1" value="{{d.v}}" aria-label="{{d.label}}" style="font: inherit; font-size: 24px; font-weight: 700; text-align: center; height: 58px; min-width: 0; border: 1px solid #D5DAE1; border-radius: 10px">
+</sc-for>
+</div>
+</fieldset>
+<span style="font-size: 14px; color: #556070">{{t.resend}} <strong style="color: #0E1525; font-variant-numeric: tabular-nums">0:42</strong></span>
+<button type="button" onClick="{{next}}" style="font: inherit; font-size: 16px; font-weight: 700; height: 52px; border: 0; border-radius: 12px; background: #2443B8; color: #FFFFFF; cursor: pointer">{{t.confirm}}</button>
+<button type="button" onClick="{{prev}}" style="font: inherit; font-size: 14px; font-weight: 600; color: #2443B8; background: none; border: 0; padding: 8px; cursor: pointer">{{t.change}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{t.h3}}</h1>
+<p style="margin: 0; font-size: 15px; color: #556070; line-height: 1.5">{{t.p3}}</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.newpass}}<input type="password" value="stroylist2026" style="font: inherit; font-weight: 400; font-size: 16px; height: 48px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.repeat}}<input type="password" value="stroylist2026" style="font: inherit; font-weight: 400; font-size: 16px; height: 48px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px"></label>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #0F6B41">
+<sc-for list="{{t.rules}}" as="r" hint-placeholder-count="3">
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{r}}</span>
+</sc-for>
+</div>
+<button type="button" onClick="{{next}}" style="font: inherit; font-size: 16px; font-weight: 700; height: 52px; border: 0; border-radius: 12px; background: #2443B8; color: #FFFFFF; cursor: pointer">{{t.save}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px; align-items: center; text-align: center; padding: 12px 0">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #E7F5EE; color: #0F7A4A; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+<h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em">{{t.h4}}</h1>
+<p style="margin: 0; font-size: 15px; color: #556070; line-height: 1.5">{{t.p4}}</p>
+<a href="Seller.dc.html" style="align-self: stretch; text-align: center; background: #2443B8; color: #FFFFFF; font-size: 16px; font-weight: 700; padding: 16px; border-radius: 12px">{{t.go}}</a>
+<button type="button" onClick="{{restart}}" style="font: inherit; font-size: 14px; font-weight: 600; color: #556070; background: none; border: 0; padding: 8px; cursor: pointer">{{t.again}}</button>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const DICT = {
+  ru: { h1: 'Восстановление пароля', p1: 'Введите телефон, указанный при регистрации. Мы отправим код в SMS.', phone: 'Телефон', send: 'Получить код', back: '← Вернуться ко входу',
+    h2: 'Введите код из SMS', p2: 'Код отправлен на номер', code: 'Код из SMS', digit: 'Цифра', resend: 'Отправить код повторно через', confirm: 'Подтвердить', change: 'Изменить номер',
+    h3: 'Новый пароль', p3: 'Придумайте новый пароль для входа.', newpass: 'Новый пароль', repeat: 'Повторите пароль', rules: ['Не меньше 8 символов', 'Есть цифра', 'Пароли совпадают'], save: 'Сохранить пароль',
+    h4: 'Пароль изменён', p4: 'Теперь войдите с новым паролем. На всех других устройствах выполнен выход.', go: 'Перейти в кабинет', again: 'Показать сценарий заново' },
+  kz: { h1: 'Құпиясөзді қалпына келтіру', p1: 'Тіркелу кезінде көрсетілген телефонды енгізіңіз. Кодты SMS арқылы жібереміз.', phone: 'Телефон', send: 'Код алу', back: '← Кіруге оралу',
+    h2: 'SMS кодын енгізіңіз', p2: 'Код мына нөмірге жіберілді', code: 'SMS коды', digit: 'Сан', resend: 'Кодты қайта жіберу', confirm: 'Растау', change: 'Нөмірді өзгерту',
+    h3: 'Жаңа құпиясөз', p3: 'Кіру үшін жаңа құпиясөз ойлап табыңыз.', newpass: 'Жаңа құпиясөз', repeat: 'Құпиясөзді қайталаңыз', rules: ['Кемінде 8 таңба', 'Сан бар', 'Құпиясөздер сәйкес'], save: 'Құпиясөзді сақтау',
+    h4: 'Құпиясөз өзгертілді', p4: 'Енді жаңа құпиясөзбен кіріңіз. Басқа құрылғылардың барлығынан шығу орындалды.', go: 'Кабинетке өту', again: 'Сценарийді қайта көрсету' },
+  en: { h1: 'Reset password', p1: 'Enter the phone number you signed up with. We’ll text you a code.', phone: 'Phone', send: 'Get code', back: '← Back to log in',
+    h2: 'Enter the SMS code', p2: 'We sent a code to', code: 'SMS code', digit: 'Digit', resend: 'Resend code in', confirm: 'Confirm', change: 'Change number',
+    h3: 'New password', p3: 'Choose a new password to log in.', newpass: 'New password', repeat: 'Repeat password', rules: ['At least 8 characters', 'Contains a digit', 'Passwords match'], save: 'Save password',
+    h4: 'Password changed', p4: 'Log in with your new password. You’ve been signed out on all other devices.', go: 'Go to dashboard', again: 'Show the flow again' }
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'ru', step: 1 }; }
+  renderVals() {
+    const s = this.state;
+    const t = DICT[s.lang];
+    const langs = [['kz', 'KZ'], ['ru', 'RU'], ['en', 'EN']].map(([code, label]) => {
+      const on = code === s.lang;
+      return { label, pressed: on ? 'true' : 'false', pick: () => this.setState({ lang: code }),
+        style: 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; height: 38px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070') };
+    });
+    const bars = [1, 2, 3].map((i) => 'height: 4px; border-radius: 4px; background: ' + (s.step >= i ? '#2443B8' : '#E3E6EB'));
+    const digits = ['4', '8', '1', '9', '', ''].map((v, i) => ({ v, label: t.digit + ' ' + (i + 1) }));
+    return { t, langs, bars, digits,
+      s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4,
+      next: () => this.setState({ step: Math.min(4, s.step + 1) }),
+      prev: () => this.setState({ step: Math.max(1, s.step - 1) }),
+      restart: () => this.setState({ step: 1 }) };
+  }
+}
+</script>
+</body>
+</html>

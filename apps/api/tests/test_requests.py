@@ -1,0 +1,130 @@
+import io
+
+from openpyxl import load_workbook
+from sqlalchemy import text
+
+from app.core.db import engine
+from tests.conftest import add_product
+
+
+async def _setup(seller, seller2, buyer):
+    a1 = await add_product(seller)
+    a2 = await add_product(
+        seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17", price_kzt="1600"
+    )
+    b1 = await add_product(
+        seller2, material="ЛДСП Cherry", width_mm="2750", length_mm="1830", qty="9", price_kzt="21500", city="Астана"
+    )
+    for pid, q in ((a1, 6), (a2, 4), (b1, 2)):
+        r = await buyer.put(f"/api/buyer/cart/{pid}", json={"qty": q})
+        assert r.status_code == 200
+    return a1, a2, b1
+
+
+async def test_cart_and_submit_multi_seller(seller, seller2, buyer):
+    a1, a2, b1 = await _setup(seller, seller2, buyer)
+    cart = (await buyer.get("/api/buyer/cart")).json()
+    assert cart["count"] == 3 and cart["sellers"] == 2
+    assert cart["total_kzt"] == 6 * 1200 + 4 * 1600 + 2 * 21500
+    # qty is clamped to stock
+    cart = (await buyer.put(f"/api/buyer/cart/{b1}", json={"qty": 100})).json()
+    line = next(ln for g in cart["groups"] for ln in g["lines"] if ln["product_id"] == b1)
+    assert line["qty"] == 9
+    await buyer.put(f"/api/buyer/cart/{b1}", json={"qty": 2})
+    r = await buyer.post("/api/buyer/cart/submit", json={"comment": "Заберу в субботу"})
+    assert r.status_code == 200, r.text
+    reqs = r.json()["requests"]
+    assert len(reqs) == 2
+    assert sorted(x["total_kzt"] for x in reqs) == sorted([6 * 1200 + 4 * 1600, 2 * 21500])
+    assert all(x["status"] == "new" and x["comment"] == "Заберу в субботу" for x in reqs)
+    assert reqs[0]["number"] >= 1001
+    assert (await buyer.get("/api/buyer/cart")).json()["count"] == 0
+    mine = (await buyer.get("/api/buyer/requests")).json()
+    assert len(mine["items"]) == 2 and mine["counts"]["new"] == 2
+    inc = (await seller.get("/api/seller/requests")).json()
+    assert len(inc["items"]) == 1 and inc["items"][0]["counterpart"]["phone"] == buyer.me["phone"]
+    me = (await seller.get("/api/users/me")).json()
+    assert me["new_requests"] == 1
+    # stock is not decremented
+    assert next(p for p in (await seller.get("/api/seller/products")).json() if p["id"] == a1)["qty"] == 12
+    # snapshot survives product deletion
+    await seller.delete(f"/api/seller/products/{a1}")
+    d = (await buyer.get(f"/api/buyer/requests/{inc['items'][0]['id']}")).json()
+    assert d["items_count"] == 2 and d["items"][0]["product_id"] is None or d["items"][1]["product_id"] is None
+
+
+async def test_submit_rechecks_stock(seller, seller2, buyer):
+    a1, _, _ = await _setup(seller, seller2, buyer)
+    async with engine.begin() as conn:
+        await conn.execute(text("UPDATE products SET qty = 2 WHERE id = :id"), {"id": a1})
+    r = await buyer.post("/api/buyer/cart/submit", json={})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "cart_invalid"
+    assert (await buyer.get("/api/buyer/cart")).json()["count"] == 3  # nothing was created, draft kept
+    assert (await buyer.get("/api/buyer/requests")).json()["items"] == []
+
+
+async def test_status_transitions_and_audit(seller, seller2, buyer):
+    await _setup(seller, seller2, buyer)
+    await buyer.post("/api/buyer/cart/submit", json={})
+    rid = (await seller.get("/api/seller/requests")).json()["items"][0]["id"]
+    assert (await seller.patch(f"/api/seller/requests/{rid}/status", json={"status": "done"})).status_code == 409
+    assert (await seller.patch(f"/api/seller/requests/{rid}/status", json={"status": "in_progress"})).status_code == 200
+    assert (await seller.patch(f"/api/seller/requests/{rid}/status", json={"status": "done"})).status_code == 200
+    assert (await seller.patch(f"/api/seller/requests/{rid}/status", json={"status": "in_progress"})).status_code == 200
+    r = await buyer.get(f"/api/buyer/requests/{rid}")
+    assert r.json()["status"] == "in_progress"
+    async with engine.begin() as conn:
+        n = await conn.scalar(text("SELECT count(*) FROM audit_log WHERE action = 'request.status'"))
+    assert n == 3
+    assert (await seller.get("/api/seller/requests", params={"status": "in_progress"})).json()["counts"][
+        "in_progress"
+    ] == 1
+
+
+async def test_foreign_request_forbidden(seller, seller2, buyer):
+    # test 5
+    await _setup(seller, seller2, buyer)
+    await buyer.post("/api/buyer/cart/submit", json={})
+    rid_a = (await seller.get("/api/seller/requests")).json()["items"][0]["id"]
+    assert (
+        await seller2.patch(f"/api/seller/requests/{rid_a}/status", json={"status": "in_progress"})
+    ).status_code == 404
+    assert (await seller2.get(f"/api/seller/requests/{rid_a}")).status_code == 404
+    assert (await seller2.get(f"/api/seller/requests/{rid_a}/export.xlsx")).status_code == 404
+    assert (
+        await buyer.patch(f"/api/seller/requests/{rid_a}/status", json={"status": "in_progress"})
+    ).status_code == 403
+    from tests.conftest import make_client, register
+
+    async with make_client() as other_buyer:
+        await register(other_buyer, "buyer")
+        assert (await other_buyer.get(f"/api/buyer/requests/{rid_a}/export.xlsx")).status_code == 404
+        assert (await other_buyer.get(f"/api/buyer/requests/{rid_a}")).status_code == 404
+
+
+async def test_excel_exports(seller, seller2, buyer):
+    await _setup(seller, seller2, buyer)
+    r = await buyer.get("/api/buyer/cart/export.xlsx")
+    assert r.status_code == 200
+    load_workbook(io.BytesIO(r.content))
+    await buyer.post("/api/buyer/cart/submit", json={"comment": "Срочно"})
+    req = (await seller.get("/api/seller/requests")).json()["items"][0]
+    r = await seller.get(f"/api/seller/requests/{req['id']}/export.xlsx")
+    assert r.status_code == 200
+    assert f"zayavka-{req['number']}-" in r.headers["content-disposition"]
+    ws = load_workbook(io.BytesIO(r.content)).active
+    values = [[c.value for c in row] for row in ws.iter_rows()]
+    total_row = next(v for v in values if v[0] == "Итого")
+    assert total_row[6] == req["total_kzt"] == 6 * 1200 + 4 * 1600
+    assert isinstance(total_row[6], int)
+    header_idx = next(i for i, v in enumerate(values) if v[0] == "Материал")
+    first = values[header_idx + 1]
+    assert first[1] == 400 and first[4] == 6 and first[6] == 7200
+    assert ws.cell(row=header_idx + 1, column=1).font.bold
+    r = await buyer.get(f"/api/buyer/requests/{req['id']}/export.xlsx")
+    assert r.status_code == 200
+    r = await buyer.get("/api/buyer/requests/export.xlsx")
+    wb = load_workbook(io.BytesIO(r.content))
+    assert wb.worksheets[0].max_row == 4  # header + 2 requests + total
+    r = await seller.get("/api/seller/requests/export.xlsx", params={"status": "done"})
+    assert load_workbook(io.BytesIO(r.content)).worksheets[0].max_row == 2

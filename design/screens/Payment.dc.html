@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — оплата подписки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0E1525; flex: 1 1 auto">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Stroylist</span>
+</a>
+<div role="group" aria-label="{{t.demo_role}}" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #556070">{{t.demo_role}}
+<div style="display: flex; background: #F0F2F5; border-radius: 10px; padding: 3px">
+<sc-for list="{{roleTabs}}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+</div>
+</div>
+<div role="group" aria-label="Язык" style="display: flex; background: #F0F2F5; border-radius: 10px; padding: 3px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3"><button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="{{l.style}}">{{l.label}}</button></sc-for>
+</div>
+</div>
+</header>
+
+<main style="flex: 1; max-width: 1040px; width: 100%; margin: 0 auto; padding: 48px 24px; box-sizing: border-box">
+
+<sc-if value="{{isExpired}}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 22px; padding: 40px; display: flex; flex-direction: column; gap: 20px; text-align: center; align-items: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #FFF4DF; color: #7A4B00; display: flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">{{t.exp_h}}</h1>
+<p style="margin: 0; font-size: 16px; color: #475263; line-height: 1.55">{{expText}}</p>
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px; background: #F7F8FA; border-radius: 14px; padding: 18px; text-align: left">
+<sc-for list="{{saved}}" as="x" hint-placeholder-count="3">
+<span style="display: flex; gap: 10px; align-items: center; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F7A4A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{x}}</span>
+</sc-for>
+</div>
+<button type="button" onClick="{{toCheckout}}" style="align-self: stretch; font: inherit; font-size: 17px; font-weight: 700; height: 56px; border: 0; border-radius: 12px; background: #2443B8; color: #FFFFFF; cursor: pointer">{{payLabel}}</button>
+<a href="Pricing.dc.html" style="font-size: 14px; font-weight: 600">{{t.compare}}</a>
+</div>
+</sc-if>
+
+<sc-if value="{{isCheckout}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<button type="button" onClick="{{toExpired}}" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 600; color: #2443B8; background: none; border: 0; padding: 8px 0; cursor: pointer">{{t.back}}</button>
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">{{t.co_h}}</h1>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px; align-items: start">
+<div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 14px; font-weight: 700; color: #556070; text-transform: uppercase; letter-spacing: 0.05em">{{t.order}}</span>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px"><span>{{planName}}</span><strong style="font-variant-numeric: tabular-nums">{{price}} ₸</strong></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: #556070"><span>{{t.period}}</span><span>{{t.period_v}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: #556070"><span>{{t.account}}</span><span>{{account}}</span></div>
+<div style="border-top: 1px solid #EEF0F3; padding-top: 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 20px; font-weight: 800"><span>{{t.total}}</span><span style="font-variant-numeric: tabular-nums">{{price}} ₸</span></div>
+<span style="font-size: 13px; color: #556070; line-height: 1.5">{{t.receipt}}</span>
+</div>
+
+<div style="background: #FFFFFF; border: 2px solid #2443B8; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 18px; font-weight: 700">{{t.method}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{methods}}" as="m" hint-placeholder-count="4"><span style="font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid #D5DAE1; color: #3A4556">{{m}}</span></sc-for>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: #F7F8FA; border-radius: 12px; padding: 14px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F7A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+<span style="font-size: 14px; color: #3A4556; line-height: 1.5">{{t.secure}}</span>
+</div>
+<button type="button" onClick="{{pay}}" style="font: inherit; font-size: 17px; font-weight: 700; height: 56px; border: 0; border-radius: 12px; background: #2443B8; color: #FFFFFF; cursor: pointer">{{payNow}}</button>
+<span style="font-size: 13px; color: #556070; text-align: center">{{t.agree}}</span>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSuccess}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 22px; padding: 40px; display: flex; flex-direction: column; gap: 18px; text-align: center; align-items: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #E7F5EE; color: #0F7A4A; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">{{t.ok_h}}</h1>
+<p style="margin: 0; font-size: 16px; color: #475263; line-height: 1.55">{{t.ok_p}}</p>
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px; background: #F7F8FA; border-radius: 14px; padding: 18px; text-align: left; font-size: 15px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #556070">{{t.plan}}</span><strong>{{planName}}</strong></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #556070">{{t.paid}}</span><strong style="font-variant-numeric: tabular-nums">{{price}} ₸</strong></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #556070">{{t.until}}</span><strong>{{t.until_v}}</strong></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #556070">{{t.receipt_l}}</span><strong>{{account}}</strong></div>
+</div>
+<a href="{{homeHref}}" style="align-self: stretch; text-align: center; background: #2443B8; color: #FFFFFF; font-size: 16px; font-weight: 700; padding: 16px; border-radius: 12px">{{t.continue}}</a>
+<button type="button" onClick="{{toExpired}}" style="font: inherit; font-size: 14px; font-weight: 600; color: #556070; background: none; border: 0; padding: 8px; cursor: pointer">{{t.again}}</button>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const DICT = {
+  ru: { demo_role: 'Роль для показа:', seller: 'Продавец', buyer: 'Покупатель',
+    exp_h: 'Пробный период закончился', exp_seller: 'Ваши товары скрыты из каталога. Оформите подписку — и покупатели снова увидят их.', exp_buyer: 'Каталог и телефоны продавцов недоступны. Оформите подписку, чтобы продолжить поиск.',
+    saved_seller: ['Таблица товаров сохранена', 'Заявки и контакты сохранены', 'Всё вернётся сразу после оплаты'], saved_buyer: ['Избранное сохранено', 'Настройки фильтров сохранены', 'Доступ вернётся сразу после оплаты'],
+    pay_btn: 'Оформить подписку — {p} ₸/мес', compare: 'Сравнить тарифы', back: '← Назад', co_h: 'Оплата подписки',
+    order: 'Ваш заказ', plan_seller: 'Подписка «Продавец»', plan_buyer: 'Подписка «Покупатель»', period: 'Период', period_v: '30 дней', account: 'Аккаунт', total: 'К оплате',
+    receipt: 'Электронный чек придёт на email сразу после оплаты.', method: 'Оплата картой', secure: 'Данные карты вводятся на защищённой странице Tip Top Pay. Наш сайт их не видит и не хранит.',
+    pay_now: 'Оплатить {p} ₸', agree: 'Нажимая «Оплатить», вы принимаете условия подписки.',
+    ok_h: 'Оплата прошла', ok_p: 'Подписка активна. Спасибо!', plan: 'Тариф', paid: 'Оплачено', until: 'Активна до', until_v: '10 декабря 2026', receipt_l: 'Чек отправлен', continue: 'Продолжить работу', again: 'Показать сценарий заново' },
+  kz: { demo_role: 'Көрсету рөлі:', seller: 'Сатушы', buyer: 'Сатып алушы',
+    exp_h: 'Сынақ кезеңі аяқталды', exp_seller: 'Тауарларыңыз каталогтан жасырылды. Жазылымды рәсімдеңіз — сатып алушылар оларды қайта көреді.', exp_buyer: 'Каталог пен сатушылардың телефондары қолжетімсіз. Іздеуді жалғастыру үшін жазылымды рәсімдеңіз.',
+    saved_seller: ['Тауарлар кестесі сақталды', 'Өтінімдер мен байланыстар сақталды', 'Төлемнен кейін бәрі бірден қайтады'], saved_buyer: ['Таңдаулылар сақталды', 'Сүзгі баптаулары сақталды', 'Төлемнен кейін қолжетімділік бірден қайтады'],
+    pay_btn: 'Жазылымды рәсімдеу — {p} ₸/ай', compare: 'Тарифтерді салыстыру', back: '← Артқа', co_h: 'Жазылымды төлеу',
+    order: 'Сіздің тапсырысыңыз', plan_seller: '«Сатушы» жазылымы', plan_buyer: '«Сатып алушы» жазылымы', period: 'Кезең', period_v: '30 күн', account: 'Аккаунт', total: 'Төлеуге',
+    receipt: 'Электрондық чек төлемнен кейін бірден email-ге келеді.', method: 'Картамен төлеу', secure: 'Карта деректері Tip Top Pay қорғалған бетінде енгізіледі. Біздің сайт оларды көрмейді және сақтамайды.',
+    pay_now: '{p} ₸ төлеу', agree: '«Төлеу» батырмасын басу арқылы сіз жазылым шарттарын қабылдайсыз.',
+    ok_h: 'Төлем өтті', ok_p: 'Жазылым белсенді. Рахмет!', plan: 'Тариф', paid: 'Төленді', until: 'Белсенді мерзімі', until_v: '2026 жылғы 10 желтоқсанға дейін', receipt_l: 'Чек жіберілді', continue: 'Жұмысты жалғастыру', again: 'Сценарийді қайта көрсету' },
+  en: { demo_role: 'Demo role:', seller: 'Seller', buyer: 'Buyer',
+    exp_h: 'Your free trial has ended', exp_seller: 'Your products are hidden from the catalog. Subscribe and buyers will see them again.', exp_buyer: 'The catalog and seller phones are unavailable. Subscribe to keep searching.',
+    saved_seller: ['Your product table is saved', 'Requests and contacts are saved', 'Everything comes back right after payment'], saved_buyer: ['Favorites are saved', 'Filter settings are saved', 'Access comes back right after payment'],
+    pay_btn: 'Subscribe — {p} ₸/mo', compare: 'Compare plans', back: '← Back', co_h: 'Subscription payment',
+    order: 'Your order', plan_seller: '“Seller” subscription', plan_buyer: '“Buyer” subscription', period: 'Period', period_v: '30 days', account: 'Account', total: 'Total',
+    receipt: 'An e-receipt is emailed right after payment.', method: 'Pay by card', secure: 'Card details are entered on a secure Tip Top Pay page. Our site never sees or stores them.',
+    pay_now: 'Pay {p} ₸', agree: 'By clicking “Pay” you accept the subscription terms.',
+    ok_h: 'Payment successful', ok_p: 'Your subscription is active. Thank you!', plan: 'Plan', paid: 'Paid', until: 'Active until', until_v: 'December 10, 2026', receipt_l: 'Receipt sent to', continue: 'Continue', again: 'Show the flow again' }
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'ru', role: 'seller', view: 'expired' }; }
+  renderVals() {
+    const s = this.state;
+    const t = DICT[s.lang];
+    const seller = s.role === 'seller';
+    const price = seller ? '9 999' : '4 999';
+    const pill = (on) => 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; padding: 0 10px; height: 36px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070');
+    const langs = [['kz', 'KZ'], ['ru', 'RU'], ['en', 'EN']].map(([code, label]) => ({ label, pressed: code === s.lang ? 'true' : 'false', style: pill(code === s.lang), pick: () => this.setState({ lang: code }) }));
+    const roleTabs = [['seller', t.seller], ['buyer', t.buyer]].map(([k, label]) => ({ label, pressed: k === s.role ? 'true' : 'false', style: pill(k === s.role), pick: () => this.setState({ role: k }) }));
+    return {
+      t, langs, roleTabs, price,
+      isExpired: s.view === 'expired', isCheckout: s.view === 'checkout', isSuccess: s.view === 'success',
+      expText: seller ? t.exp_seller : t.exp_buyer,
+      saved: seller ? t.saved_seller : t.saved_buyer,
+      payLabel: t.pay_btn.replace('{p}', price), payNow: t.pay_now.replace('{p}', price),
+      planName: seller ? t.plan_seller : t.plan_buyer,
+      account: seller ? 'info@dsp-center.kz' : 'aset@mail.kz',
+      methods: ['Visa', 'Mastercard', 'Apple Pay', 'Google Pay'],
+      homeHref: seller ? 'Seller.dc.html' : 'Buyer.dc.html',
+      toCheckout: () => this.setState({ view: 'checkout' }),
+      toExpired: () => this.setState({ view: 'expired' }),
+      pay: () => this.setState({ view: 'success' })
+    };
+  }
+}
+</script>
+</body>
+</html>

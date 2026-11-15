@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stroylist — вход и регистрация</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2443B8;text-decoration:none}a:hover{color:#1C3594}
+input:focus,select:focus{outline:2px solid #2443B8;outline-offset:1px;border-color:#2443B8}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #0E1525; background: #F5F6F8; min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 440px; background: #0E1525; color: #FFFFFF; padding: 40px 48px; display: flex; flex-direction: column; gap: 40px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #FFFFFF">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#2443B8"></rect><path d="M8 11h18M8 17h18M8 23h18M15 8v18" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Stroylist</span>
+</a>
+<div style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px">
+<h2 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em">{{t.side_h}}</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #B9C2D3">{{t.side_p}}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{t.side_list}}" as="s" hint-placeholder-count="3">
+<span style="display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.45; color: #E4E8F0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2A531" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5 9-10"></path></svg>{{s}}</span>
+</sc-for>
+</div>
+<div style="margin-top: auto; background: #1A2440; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #F2A531; text-transform: uppercase; letter-spacing: 0.06em">{{t.trial_label}}</span>
+<span style="font-size: 17px; font-weight: 600">{{t.trial_side}}</span>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; padding: 32px 24px 48px; box-sizing: border-box">
+<div style="display: flex; justify-content: flex-end">
+<div role="group" aria-label="Язык" style="display: flex; background: #E9ECF0; border-radius: 10px; padding: 3px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="{{l.style}}">{{l.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="width: 100%; max-width: 520px; margin: 32px auto 0; display: flex; flex-direction: column; gap: 24px">
+<div role="tablist" aria-label="Вход или регистрация" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #E9ECF0; border-radius: 12px; padding: 4px">
+<button type="button" role="tab" aria-selected="{{isLogin}}" onClick="{{toLogin}}" style="{{tabLoginStyle}}">{{t.tab_login}}</button>
+<button type="button" role="tab" aria-selected="{{isReg}}" onClick="{{toReg}}" style="{{tabRegStyle}}">{{t.tab_reg}}</button>
+</div>
+
+<sc-if value="{{showReg}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">{{t.reg_h}}</h1>
+<p style="margin: 0; font-size: 16px; color: #556070">{{t.reg_p}}</p>
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 10px; padding: 0">{{t.role_q}}</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="2">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="{{r.style}}">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="width: 40px; height: 40px; border-radius: 10px; background: #EAEEFB; color: #2443B8; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<span style="{{r.dot}}"></span>
+</span>
+<span style="font-size: 17px; font-weight: 700; color: #0E1525">{{r.title}}</span>
+<span style="font-size: 14px; color: #556070; line-height: 1.4">{{r.desc}}</span>
+<span style="font-size: 15px; font-weight: 700; color: #0E1525">{{r.price}}</span>
+</button>
+</sc-for>
+</div>
+</fieldset>
+
+<div style="display: flex; gap: 12px; align-items: flex-start; background: #FFF4DF; border: 1px solid #F5D9A3; border-radius: 12px; padding: 14px 16px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A4B00" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 700; color: #5C3900">{{t.trial_h}}</span>
+<span style="font-size: 14px; color: #6B4600; line-height: 1.45">{{trialText}}</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{nameLabel}}<input type="text" placeholder="{{namePh}}" style="font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.city}}<select style="font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 12px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"><sc-for list="{{cities}}" as="c" hint-placeholder-count="5"><option>{{c}}</option></sc-for></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.phone}}<input type="tel" placeholder="+7 (___) ___-__-__" style="font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Email<input type="email" placeholder="name@mail.kz" style="font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.password}}<input type="password" placeholder="{{t.pass_ph}}" style="font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #3A4556; line-height: 1.45"><input type="checkbox" style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: #2443B8"><span>{{t.agree}}</span></label>
+<a href="{{ctaHref}}" style="text-align: center; background: #2443B8; color: #FFFFFF; font-size: 16px; font-weight: 700; padding: 16px 20px; border-radius: 12px">{{t.reg_btn}}</a>
+<p style="margin: 0; text-align: center; font-size: 13px; color: #556070">{{afterTrial}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{showLogin}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">{{t.login_h}}</h1>
+<p style="margin: 0; font-size: 16px; color: #556070">{{t.login_p}}</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">{{t.login_id}}<input type="text" placeholder="+7 (___) ___-__-__" style="font: inherit; font-weight: 400; font-size: 15px; height: 48px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">
+<span style="display: flex; justify-content: space-between; gap: 8px">{{t.password}}<a href="Recovery.dc.html" style="font-weight: 500">{{t.forgot}}</a></span>
+<input type="password" style="font: inherit; font-weight: 400; font-size: 15px; height: 48px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 10px; background: #FFFFFF">
+</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px; color: #3A4556"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #2443B8">{{t.remember}}</label>
+<a href="Seller.dc.html" style="text-align: center; background: #2443B8; color: #FFFFFF; font-size: 16px; font-weight: 700; padding: 16px 20px; border-radius: 12px">{{t.login_btn}}</a>
+<div style="display: flex; align-items: center; gap: 12px; color: #8590A0; font-size: 13px"><span style="flex: 1; height: 1px; background: #E3E6EB"></span>{{t.or}}<span style="flex: 1; height: 1px; background: #E3E6EB"></span></div>
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; height: 50px; border-radius: 12px; border: 1px solid #D5DAE1; background: #FFFFFF; color: #0E1525; cursor: pointer">{{t.sms}}</button>
+<p style="margin: 0; text-align: center; font-size: 14px; color: #556070">{{t.no_acc}} <button type="button" onClick="{{toReg}}" style="font: inherit; font-weight: 600; color: #2443B8; background: none; border: 0; padding: 0; cursor: pointer">{{t.tab_reg}}</button></p>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+const DICT = {
+  ru: {
+    side_h: 'Площадка для продажи и поиска стройматериалов по размерам', side_p: 'Таблица вместо фотографий: материал, ширина, длина, толщина и количество.',
+    side_list: ['Продавец ведёт склад как в Excel', 'Покупатель ищет по городу и размеру', 'Қазақша · Русский · English'],
+    trial_label: 'Пробный период', trial_side: '3 дня полного доступа бесплатно для любой роли',
+    tab_login: 'Вход', tab_reg: 'Регистрация',
+    reg_h: 'Создайте аккаунт', reg_p: 'Выберите роль — от неё зависят возможности и тариф.',
+    role_q: 'Кто вы?',
+    seller: 'Я продаю', seller_d: 'Размещаю материалы в таблице', buyer: 'Я покупаю', buyer_d: 'Ищу материалы по городам',
+    per_month: '₸/мес после пробного периода',
+    trial_h: 'Бесплатная версия работает 3 дня',
+    trial_txt: 'Полный доступ без ограничений до {d}. Потом — {p} ₸ в месяц.',
+    company: 'Название компании', company_ph: 'ТОО «Ваша компания»', name: 'Имя', name_ph: 'Как к вам обращаться',
+    city: 'Город', phone: 'Телефон', password: 'Пароль', pass_ph: 'Минимум 8 символов',
+    agree: 'Я принимаю условия использования и политику конфиденциальности',
+    reg_btn: 'Начать 3 дня бесплатно', after: 'Списание не произойдёт без вашего подтверждения. Тариф: {p} ₸/мес.',
+    login_h: 'С возвращением', login_p: 'Войдите, чтобы продолжить работу.', login_id: 'Телефон или email',
+    forgot: 'Забыли пароль?', remember: 'Запомнить меня', login_btn: 'Войти', or: 'или', sms: 'Войти по коду из SMS', no_acc: 'Нет аккаунта?'
+  },
+  kz: {
+    side_h: 'Құрылыс материалдарын өлшемі бойынша сату және іздеу алаңы', side_p: 'Фотосурет орнына кесте: материал, ені, ұзындығы, қалыңдығы және саны.',
+    side_list: ['Сатушы қойманы Excel сияқты жүргізеді', 'Сатып алушы қала мен өлшем бойынша іздейді', 'Қазақша · Русский · English'],
+    trial_label: 'Сынақ кезеңі', trial_side: 'Кез келген рөл үшін 3 күн толық қолжетімділік тегін',
+    tab_login: 'Кіру', tab_reg: 'Тіркелу',
+    reg_h: 'Аккаунт ашыңыз', reg_p: 'Рөлді таңдаңыз — мүмкіндіктер мен тариф соған байланысты.',
+    role_q: 'Сіз кімсіз?',
+    seller: 'Мен сатамын', seller_d: 'Материалдарды кестеге орналастырамын', buyer: 'Мен сатып аламын', buyer_d: 'Материалдарды қалалар бойынша іздеймін',
+    per_month: '₸/ай сынақ кезеңінен кейін',
+    trial_h: 'Тегін нұсқа 3 күн жұмыс істейді',
+    trial_txt: '{d} дейін шектеусіз толық қолжетімділік. Кейін — айына {p} ₸.',
+    company: 'Компания атауы', company_ph: '«Сіздің компания» ЖШС', name: 'Аты', name_ph: 'Сізге қалай жүгінейік',
+    city: 'Қала', phone: 'Телефон', password: 'Құпиясөз', pass_ph: 'Кемінде 8 таңба',
+    agree: 'Пайдалану шарттары мен құпиялылық саясатын қабылдаймын',
+    reg_btn: '3 күнді тегін бастау', after: 'Сіздің растауыңызсыз ақша алынбайды. Тариф: айына {p} ₸.',
+    login_h: 'Қайта оралуыңызбен', login_p: 'Жұмысты жалғастыру үшін кіріңіз.', login_id: 'Телефон немесе email',
+    forgot: 'Құпиясөзді ұмыттыңыз ба?', remember: 'Мені есте сақтау', login_btn: 'Кіру', or: 'немесе', sms: 'SMS кодымен кіру', no_acc: 'Аккаунтыңыз жоқ па?'
+  },
+  en: {
+    side_h: 'A marketplace to sell and find building materials by size', side_p: 'A table instead of photos: material, width, length, thickness and quantity.',
+    side_list: ['Sellers manage stock like in Excel', 'Buyers search by city and size', 'Қазақша · Русский · English'],
+    trial_label: 'Free trial', trial_side: '3 days of full access, free for either role',
+    tab_login: 'Log in', tab_reg: 'Sign up',
+    reg_h: 'Create your account', reg_p: 'Choose a role — it sets your features and plan.',
+    role_q: 'Who are you?',
+    seller: 'I sell', seller_d: 'I list materials in a table', buyer: 'I buy', buyer_d: 'I search materials by city',
+    per_month: '₸/mo after the trial',
+    trial_h: 'The free version works for 3 days',
+    trial_txt: 'Full, unlimited access until {d}. Then {p} ₸ per month.',
+    company: 'Company name', company_ph: 'Your Company LLP', name: 'Name', name_ph: 'What should we call you',
+    city: 'City', phone: 'Phone', password: 'Password', pass_ph: 'At least 8 characters',
+    agree: 'I accept the terms of use and the privacy policy',
+    reg_btn: 'Start 3 days free', after: 'You won’t be charged without your confirmation. Plan: {p} ₸/mo.',
+    login_h: 'Welcome back', login_p: 'Log in to continue.', login_id: 'Phone or email',
+    forgot: 'Forgot password?', remember: 'Remember me', login_btn: 'Log in', or: 'or', sms: 'Log in with an SMS code', no_acc: 'No account?'
+  }
+};
+const CITIES = {
+  ru: ['Алматы', 'Астана', 'Шымкент', 'Караганда', 'Актобе', 'Атырау', 'Павлодар'],
+  kz: ['Алматы', 'Астана', 'Шымкент', 'Қарағанды', 'Ақтөбе', 'Атырау', 'Павлодар'],
+  en: ['Almaty', 'Astana', 'Shymkent', 'Karaganda', 'Aktobe', 'Atyrau', 'Pavlodar']
+};
+const END = { ru: '13 ноября', kz: '13 қарашаға', en: 'November 13' };
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const lang = s.lang || 'ru';
+    const mode = s.mode || 'reg';
+    const role = s.role || 'seller';
+    const t = DICT[lang];
+    const price = role === 'seller' ? '9 999' : '4 999';
+    const langs = [['kz', 'KZ'], ['ru', 'RU'], ['en', 'EN']].map(([code, label]) => {
+      const on = code === lang;
+      return { label, pressed: on ? 'true' : 'false', pick: () => this.setState({ lang: code }),
+        style: 'border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; height: 38px; border-radius: 8px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070') };
+    });
+    const tab = (on) => 'border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; height: 44px; border-radius: 9px; ' + (on ? 'background: #FFFFFF; color: #0E1525; box-shadow: 0 1px 3px rgba(14,21,37,0.15)' : 'background: transparent; color: #556070');
+    const roleCard = (on) => 'font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; background: #FFFFFF; ' + (on ? 'border: 2px solid #2443B8; box-shadow: 0 0 0 4px #EAEEFB' : 'border: 2px solid #E3E6EB');
+    const dot = (on) => 'width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; ' + (on ? 'border: 6px solid #2443B8; background: #FFFFFF' : 'border: 2px solid #B8C0CC; background: #FFFFFF');
+    const roles = [
+      { key: 'seller', title: t.seller, desc: t.seller_d, price: '9 999 ' + t.per_month, icon: 'M3 4h18v16H3zM3 10h18M9 4v16' },
+      { key: 'buyer', title: t.buyer, desc: t.buyer_d, price: '4 999 ' + t.per_month, icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4' }
+    ].map((r) => { const on = r.key === role; return Object.assign(r, { pressed: on ? 'true' : 'false', style: roleCard(on), dot: dot(on), pick: () => this.setState({ role: r.key }) }); });
+    return {
+      t, langs, roles, cities: CITIES[lang],
+      showReg: mode === 'reg', showLogin: mode === 'login',
+      isReg: mode === 'reg' ? 'true' : 'false', isLogin: mode === 'login' ? 'true' : 'false',
+      tabRegStyle: tab(mode === 'reg'), tabLoginStyle: tab(mode === 'login'),
+      toReg: () => this.setState({ mode: 'reg' }), toLogin: () => this.setState({ mode: 'login' }),
+      nameLabel: role === 'seller' ? t.company : t.name, namePh: role === 'seller' ? t.company_ph : t.name_ph,
+      trialText: t.trial_txt.replace('{d}', END[lang]).replace('{p}', price),
+      afterTrial: t.after.replace('{p}', price),
+      ctaHref: role === 'seller' ? 'Seller.dc.html' : 'Buyer.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>
