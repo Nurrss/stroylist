@@ -29,7 +29,7 @@ class PaymentEvent:
 class PaymentProvider(Protocol):
     name: str
 
-    async def create_payment(self, user: User, plan: str, payment: Payment) -> CreateResult: ...
+    async def create_payment(self, user: User, plan: str, payment: Payment, locale: str) -> CreateResult: ...
 
     async def verify_webhook(self, request: Request) -> PaymentEvent: ...
 
@@ -46,8 +46,8 @@ class MockPaymentProvider:
     def sign(self, body: bytes) -> str:
         return hmac.new(self.secret, body, hashlib.sha256).hexdigest()
 
-    async def create_payment(self, user: User, plan: str, payment: Payment) -> CreateResult:
-        url = f"{settings.public_base_url}/{user.locale}/subscribe/mock?pid={payment.provider_payment_id}"
+    async def create_payment(self, user: User, plan: str, payment: Payment, locale: str) -> CreateResult:
+        url = f"{settings.public_base_url}/{locale}/subscribe/mock?pid={payment.provider_payment_id}"
         return CreateResult(redirect_url=url)
 
     def verify_raw(self, body: bytes, signature: str | None) -> PaymentEvent:

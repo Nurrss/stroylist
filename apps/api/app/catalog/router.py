@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import String, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.models import Complaint
@@ -80,14 +80,27 @@ class CatalogOut(BaseModel):
     thicknesses: list[Decimal]
 
 
+def _esc(s: str) -> str:
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _filters(stmt, *, cities, material, w_min, w_max, l_min, l_max, thickness, q, skip_city=False, skip_material=False):
     if cities and not skip_city:
         stmt = stmt.where(Product.city.in_(cities))
     if material and not skip_material:
-        stmt = stmt.where(Product.material.ilike(f"%{material.strip()}%"))
+        # material categories from the filter: "ЛДСП" matches "ЛДСП Cherry", "ЛДСП Bkwalnut"…
+        stmt = stmt.where(or_(*[Product.material.ilike(f"{_esc(m.strip())}%", escape="\\") for m in material]))
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Product.material.ilike(like), Product.note.ilike(like), User.name.ilike(like)))
+        for word in q.split()[:6]:
+            like = f"%{_esc(word)}%"
+            stmt = stmt.where(
+                or_(
+                    Product.material.ilike(like, escape="\\"),
+                    Product.note.ilike(like, escape="\\"),
+                    User.name.ilike(like, escape="\\"),
+                    func.cast(Product.thickness_mm, String).like(like),
+                )
+            )
     if w_min is not None:
         stmt = stmt.where(Product.width_mm >= w_min)
     if w_max is not None:
@@ -104,7 +117,7 @@ def _filters(stmt, *, cities, material, w_min, w_max, l_min, l_max, thickness, q
 @router.get("", response_model=CatalogOut)
 async def catalog(
     city: list[str] = Query(default=[]),
-    material: str | None = Query(default=None, max_length=120),
+    mat: list[str] = Query(default=[], max_length=20),
     q: str | None = Query(default=None, max_length=120),
     w_min: Decimal | None = Query(default=None, ge=0, le=10000),
     w_max: Decimal | None = Query(default=None, ge=0, le=10000),
@@ -116,7 +129,16 @@ async def catalog(
     user: User = Depends(buyer),
     db: AsyncSession = Depends(get_db),
 ):
-    f = dict(cities=city, material=material, w_min=w_min, w_max=w_max, l_min=l_min, l_max=l_max, thickness=t, q=q)
+    f = dict(
+        cities=city,
+        material=[m for m in mat if m.strip()][:20],
+        w_min=w_min,
+        w_max=w_max,
+        l_min=l_min,
+        l_max=l_max,
+        thickness=t,
+        q=q,
+    )
     base = _filters(visible_products(), **f)
     total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
     order = {
@@ -155,11 +177,8 @@ async def catalog(
         await db.execute(select(city_q.c.city, func.count()).group_by(city_q.c.city).order_by(func.count().desc()))
     ).all()
     mat_q = _filters(visible_products(), skip_material=True, **f).subquery()
-    mats = (
-        await db.execute(
-            select(mat_q.c.material, func.count()).group_by(mat_q.c.material).order_by(func.count().desc()).limit(50)
-        )
-    ).all()
+    cat = func.split_part(mat_q.c.material, " ", 1)  # category = first word: "ЛДСП Cherry" → "ЛДСП"
+    mats = (await db.execute(select(cat, func.count()).group_by(cat).order_by(func.count().desc()).limit(30))).all()
     th_q = visible_products().subquery()
     ths = (await db.scalars(select(th_q.c.thickness_mm).distinct().order_by(th_q.c.thickness_mm))).all()
     return CatalogOut(

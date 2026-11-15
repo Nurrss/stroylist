@@ -146,7 +146,7 @@ async def seed() -> None:
             s = users[seller_name]
             for mat, w, ln, t, q, price, note in items:
                 i += 1
-                ts = now - timedelta(hours=i * 3)
+                ts = now - timedelta(hours=200 - i * 3)  # table order = seed order
                 p = Product(
                     seller_id=s.id,
                     material=mat,

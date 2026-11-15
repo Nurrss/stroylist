@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #F5F6F8; color: #0E1525; }
+a { color: #2443B8; text-decoration: none; }
+a:hover { color: #1C3594; }
+:focus-visible { outline: 2px solid #2443B8; outline-offset: 2px; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+.tnum { font-variant-numeric: tabular-nums; }
+.h-tight { letter-spacing: -0.02em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* editable grid cell, as in Seller.dc.html */
+.cell { font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; height: 38px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: #0E1525; }
+.cell:hover { border-color: #D5DAE1; background: #FFFFFF; }
+.cell:focus { outline: none; border-color: #2443B8; background: #FFFFFF; box-shadow: 0 0 0 3px #EAEEFB; }
+.cell.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cell.bad { border-color: #E0A030; background: #FFF4DF; color: #7A4B00; }
+.cell.bad:focus { box-shadow: 0 0 0 3px #FFE7BF; }
+
+.field { font: inherit; font-weight: 400; font-size: 15px; height: 46px; padding: 0 14px; border: 1px solid #D5DAE1;
+  border-radius: 10px; background: #FFFFFF; color: #0E1525; box-sizing: border-box; width: 100%; min-width: 0; }
+.field[aria-invalid="true"] { border-color: #C2410C; }
+select.field { padding: 0 12px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600;
+  border-radius: 10px; white-space: nowrap; box-sizing: border-box; text-decoration: none; }
+.btn-primary { background: #2443B8; color: #FFFFFF; border: 0; }
+.btn-primary:hover { background: #1C3594; color: #FFFFFF; }
+.btn-secondary { background: #FFFFFF; color: #0E1525; border: 1px solid #D5DAE1; }
+.btn-secondary:hover { background: #F7F8FA; color: #0E1525; }
+.badge { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; display: inline-block; }

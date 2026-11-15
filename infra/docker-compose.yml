@@ -1,0 +1,56 @@
+# Production stack. Run from /infra:  docker compose --env-file ../.env up -d --build
+# Locally without TLS:               DOMAIN=localhost docker compose ... (Caddy issues a local cert)
+name: stroylist
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stroylist
+      POSTGRES_USER: stroylist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stroylist -d stroylist"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ../apps/api
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://stroylist:${POSTGRES_PASSWORD}@db:5432/stroylist
+      TRUST_PROXY_HEADERS: "true"
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ../apps/web
+      args:
+        NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-Stroylist}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on: [api]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +43,20 @@ class Settings(BaseSettings):
 
     rate_limit_enabled: bool = True
     trust_proxy_headers: bool = False
+
+    @model_validator(mode="after")
+    def prod_secrets(self) -> "Settings":
+        if self.env == "prod":
+            weak = [
+                n
+                for n in ("jwt_secret", "mock_webhook_secret")
+                if "dev" in getattr(self, n) or len(getattr(self, n)) < 32
+            ]
+            if weak:
+                raise ValueError(f"set strong values for {', '.join(weak).upper()} in .env (prod)")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in prod")
+        return self
 
 
 @lru_cache

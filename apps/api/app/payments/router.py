@@ -22,6 +22,11 @@ from app.users.service import plan_price
 router = APIRouter(prefix="/api/payments", tags=["payments"])
 
 
+class CreateIn(BaseModel):
+    # plan/amount are never taken from the client
+    locale: Literal["kk", "ru", "en"] | None = None
+
+
 class CreateOut(BaseModel):
     payment_id: uuid.UUID
     redirect_url: str | None
@@ -44,7 +49,10 @@ class PaymentOut(BaseModel):
 @router.post("", response_model=CreateOut)
 @limiter.limit("20/hour")
 async def create(
-    request: Request, user: User = Depends(require_role("seller", "buyer")), db: AsyncSession = Depends(get_db)
+    request: Request,
+    body: CreateIn | None = None,
+    user: User = Depends(require_role("seller", "buyer")),
+    db: AsyncSession = Depends(get_db),
 ):
     provider = get_provider()
     plan = user.role  # plan always follows the role; the client cannot choose the price
@@ -59,7 +67,7 @@ async def create(
     )
     db.add(payment)
     await db.flush()
-    res = await provider.create_payment(user, plan, payment)
+    res = await provider.create_payment(user, plan, payment, (body.locale if body else None) or user.locale)
     await db.commit()
     return CreateOut(payment_id=payment.id, redirect_url=res.redirect_url, widget_params=res.widget_params)
 

@@ -22,8 +22,15 @@ async def test_catalog_filters_and_facets(seller, seller2, buyer):
     assert [i["material"] for i in r.json()["items"]] == ["Фанера ФК"]
     r = await buyer.get("/api/catalog", params={"sort": "cheap"})
     assert r.json()["items"][0]["price_kzt"] == 1200
-    r = await buyer.get("/api/catalog", params={"material": "мдф"})
+    r = await buyer.get("/api/catalog", params={"mat": "мдф"})
     assert r.json()["total"] == 1
+    r = await buyer.get("/api/catalog", params={"mat": ["МДФ", "Фанера"]})
+    assert r.json()["total"] == 2
+    assert {m["value"] for m in r.json()["materials"]} == {"ЛДСП", "МДФ", "Фанера"}
+    r = await buyer.get("/api/catalog", params={"q": "ЛДСП 16"})
+    assert r.json()["total"] == 1
+    r = await buyer.get("/api/catalog", params={"mat": "%"})
+    assert r.json()["total"] == 0
 
 
 async def test_expired_seller_hidden_and_hidden_products(seller, seller2, buyer):
