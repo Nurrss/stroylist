@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FieldLabel } from "@/components/auth/AuthLayout";
 import { CodeInput } from "@/components/auth/CodeInput";
+import { DemoCodeHint } from "@/components/auth/DemoCodeHint";
 import { mmss, useTimer } from "@/components/auth/Countdown";
 import { LangSwitch } from "@/components/ui/LangSwitch";
 import { Logo } from "@/components/ui/Logo";
@@ -89,6 +90,7 @@ export default function ResetPage() {
                 <h1 className="m-0 text-[28px] font-extrabold h-tight">{t("h2")}</h1>
                 <p className="m-0 text-[15px] text-muted leading-[1.5]">{t("p2")} <strong className="text-ink tnum">{masked}</strong></p>
               </div>
+              <DemoCodeHint />
               <CodeInput value={code} onChange={setCode} label={t("code")} digitLabel={t("digit")} invalid={error instanceof ApiError && error.code === "code_invalid"} />
               {left > 0 ? (
                 <span className="text-[14px] text-muted">{t("resend")} <strong className="text-ink tnum">{mmss(left)}</strong></span>

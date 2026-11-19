@@ -29,6 +29,7 @@ export interface AppConfig {
   phone_reveal_daily_limit: number;
   import_max_rows: number;
   import_max_mb: number;
+  demo_sms_code: string | null;
   cities: string[];
   payment_provider: string;
 }

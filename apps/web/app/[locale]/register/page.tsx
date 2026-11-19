@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { AuthLayout, FieldLabel } from "@/components/auth/AuthLayout";
 import { CodeInput } from "@/components/auth/CodeInput";
+import { DemoCodeHint } from "@/components/auth/DemoCodeHint";
 import { mmss, useTimer } from "@/components/auth/Countdown";
 import { GuestOnly } from "@/components/layout/Guard";
 import { ErrorBox, useErrorText } from "@/components/ui/States";
@@ -189,6 +190,7 @@ function VerifyStep({ phone, onBack, resendFirst }: { phone: string; onBack: () 
         <p className="m-0 text-[15px] text-muted leading-[1.5]">{t("p")} <strong className="text-ink tnum">{formatPhone(phone)}</strong></p>
       </div>
       <ErrorBox error={error} />
+      <DemoCodeHint />
       <CodeInput value={code} onChange={setCode} label={r("code")} digitLabel={r("digit")} invalid={error instanceof ApiError && error.code === "code_invalid"} />
       {left > 0 ? (
         <span className="text-[14px] text-muted">{t("resend_in")} <strong className="text-ink tnum">{mmss(left)}</strong></span>

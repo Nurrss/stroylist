@@ -66,6 +66,7 @@ async def config():
         "phone_reveal_daily_limit": settings.phone_reveal_daily_limit,
         "import_max_rows": settings.import_max_rows,
         "import_max_mb": settings.import_max_bytes // (1024 * 1024),
+        "demo_sms_code": settings.demo_sms_code,
         "cities": [
             "Алматы",
             "Астана",

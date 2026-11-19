@@ -196,3 +196,25 @@ async def test_sms_attempts_limit(client):
         ).status_code == 400
     r = await client.post("/api/auth/register/verify", json={"phone": phone, "code": last_code(phone)})
     assert r.status_code == 429
+
+
+async def test_demo_sms_code(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "demo_sms_code", "111111")
+    assert (await client.get("/api/config")).json()["demo_sms_code"] == "111111"
+    r = await client.post(
+        "/api/auth/register",
+        json={
+            "role": "buyer",
+            "name": "Demo",
+            "city": "Алматы",
+            "phone": "+77011112233",
+            "password": "secret123",
+            "consent": True,
+            "locale": "ru",
+        },
+    )
+    assert r.status_code == 200, r.text
+    r = await client.post("/api/auth/register/verify", json={"phone": "+77011112233", "code": "111111"})
+    assert r.status_code == 200, r.text

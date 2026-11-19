@@ -111,3 +111,16 @@ Web: `NEXT_PUBLIC_SITE_NAME`, `API_INTERNAL_URL` (куда Next проксиру
 - **SMS-провайдер**: реализовать `SmsProvider.send()` в `apps/api/app/sms/provider.py`.
 - **Платёжная система**: класс с `create_payment()` и `verify_webhook()` в `apps/api/app/payments/provider.py`, зарегистрировать в `_providers`, вебхук провайдера — `POST /api/payments/webhook/<имя>`. Пока провайдера нет, в prod оплатить нельзя (тестовая страница там выключена); продлевать можно из админки «+30 дней».
 - Тексты «Условия» и «Конфиденциальность» (`/terms`, `/privacy`) — заглушки.
+
+## Демо на Render (бесплатно, только для показа)
+
+`render.yaml` в корне — Blueprint для Render: база Postgres (free), API и web (Docker, free), регион Frankfurt.
+Сервер **за пределами РК**, поэтому только демо-данные, без реальных клиентов. Прод — VPS в РК (см. выше).
+
+1. render.com → New → Blueprint → выбрать этот репозиторий → Apply.
+2. Сайт: `https://stroylist-demo.onrender.com`. Если Render дал другое имя сервиса — поправьте
+   `ALLOWED_ORIGINS`, `PUBLIC_BASE_URL` (api) и `API_INTERNAL_URL` (web) и сделайте redeploy.
+
+Режим `ENV=demo`: при старте сами загружаются демо-данные (`SEED_ON_START=true`), SMS не отправляются —
+код всегда `DEMO_SMS_CODE` (111111) и показывается на экране ввода кода. Оплата — тестовая (Mock).
+Ограничения free: после 15 мин простоя первый запрос ~1 мин; бесплатная база удаляется через 30 дней.

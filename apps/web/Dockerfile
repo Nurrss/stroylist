@@ -8,7 +8,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_SITE_NAME=Stroylist
-ENV NEXT_PUBLIC_SITE_NAME=$NEXT_PUBLIC_SITE_NAME NEXT_TELEMETRY_DISABLED=1 API_INTERNAL_URL=http://api:8000
+# where Next proxies /api/* (baked into the build); compose uses the internal hostname
+ARG API_INTERNAL_URL=http://api:8000
+ENV NEXT_PUBLIC_SITE_NAME=$NEXT_PUBLIC_SITE_NAME NEXT_TELEMETRY_DISABLED=1 API_INTERNAL_URL=$API_INTERNAL_URL
 RUN npm run build
 
 FROM node:22-alpine

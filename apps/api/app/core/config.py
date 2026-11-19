@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -8,7 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    env: Literal["dev", "test", "prod"] = "dev"
+    # demo = public preview (e.g. Render): prod-like cookies/secrets, but seed and a fixed SMS code allowed
+    env: Literal["dev", "test", "demo", "prod"] = "dev"
     site_name: str = "Stroylist"
     database_url: str = "postgresql+asyncpg://postgres@localhost:5433/stroylist"
 
@@ -30,6 +32,8 @@ class Settings(BaseSettings):
     sms_code_ttl_minutes: int = 5
     sms_max_attempts: int = 5
     sms_resend_seconds: int = 60
+    # demo only: every SMS code equals this value and is shown on the code screen
+    demo_sms_code: str | None = None
 
     payment_provider: Literal["mock"] = "mock"
     mock_webhook_secret: str = "dev-mock-webhook-secret"
@@ -46,7 +50,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def prod_secrets(self) -> "Settings":
-        if self.env == "prod":
+        # Render/Heroku give postgres:// URLs; SQLAlchemy async needs the asyncpg driver
+        for prefix in ("postgres://", "postgresql://"):
+            if self.database_url.startswith(prefix):
+                self.database_url = "postgresql+asyncpg://" + self.database_url[len(prefix) :]
+        if self.demo_sms_code is not None and (self.env == "prod" or not re.fullmatch(r"\d{6}", self.demo_sms_code)):
+            raise ValueError("DEMO_SMS_CODE: 6 digits, not allowed in prod")
+        if self.env in ("prod", "demo"):
             weak = [
                 n
                 for n in ("jwt_secret", "mock_webhook_secret")

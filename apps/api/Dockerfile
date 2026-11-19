@@ -9,5 +9,5 @@ RUN useradd -r -u 1001 app && chown -R app /app
 USER app
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-# migrations run on start, then 2 workers
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips='*'"]
+# migrations (+ optional demo seed) run on start, see start.sh
+CMD ["./start.sh"]

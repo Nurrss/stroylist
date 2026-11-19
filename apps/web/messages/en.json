@@ -453,7 +453,8 @@
     "confirm": "Confirm and start",
     "resend_in": "Resend code in",
     "resend": "Send the code again",
-    "change": "Change details"
+    "change": "Change details",
+    "demo_code": "Demo mode: no SMS is sent, enter code {code}"
   },
   "SellerX": {
     "saving": "Saving…",

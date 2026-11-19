@@ -35,7 +35,7 @@ async def send_code(db: AsyncSession, phone: str, purpose: str, locale: str = "r
         .where(SmsCode.phone == phone, SmsCode.purpose == purpose, SmsCode.used_at.is_(None))
         .values(used_at=now)
     )
-    code = new_sms_code()
+    code = settings.demo_sms_code or new_sms_code()
     db.add(
         SmsCode(
             phone=phone,
