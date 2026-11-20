@@ -11,11 +11,11 @@ import { Badge, REQ_TONE } from "@/components/ui/Badge";
 import { ErrorBox, Spinner } from "@/components/ui/States";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
-import { fmtDate, fmtKzt, fmtSize, formatPhone } from "@/lib/format";
-import { useCityName } from "@/lib/useCities";
+import { EdgeList } from "@/components/common/EdgeList";
+import { fmtDate, fmtWL, formatPhone } from "@/lib/format";
 
 function Detail({ id }: { id: string }) {
-  const t = useTranslations("SellerRequests");
+  const t = useTranslations("BuyerRequest");
   const locale = useLocale();
   const { data } = useQuery({ queryKey: ["buyer-request", id], queryFn: () => api<RequestDetail>(`/api/buyer/requests/${id}`) });
   if (!data) return <Spinner />;
@@ -31,12 +31,11 @@ function Detail({ id }: { id: string }) {
           {data.items.map((it, i) => (
             <tr key={i} className="border-t border-divider first:border-t-0">
               <td className="px-3 py-2 font-semibold">{it.material}</td>
-              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{fmtSize(it.width_mm, it.length_mm, it.thickness_mm, locale)}</td>
-              <td className="px-3 py-2 text-right tnum">{it.qty_requested} × {fmtKzt(it.price_kzt)}</td>
-              <td className="px-3 py-2 text-right font-bold tnum whitespace-nowrap">{fmtKzt(it.sum_kzt)}</td>
+              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{fmtWL(it.width_mm, it.length_mm, locale)}</td>
+              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{t("total_qty", { n: it.qty_requested })}</td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2 justify-end"><span className="text-[13px] text-muted">{t("c_edge")}</span><EdgeList e={it} /></span></td>
             </tr>
           ))}
-          <tr className="border-t border-line"><td colSpan={3} className="px-3 py-2 font-bold">{t("total")}</td><td className="px-3 py-2 text-right font-extrabold tnum">{fmtKzt(data.total_kzt)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -47,7 +46,6 @@ function History() {
   const t = useTranslations("BuyerRequest");
   const c = useTranslations("common");
   const locale = useLocale();
-  const city = useCityName();
   const sent = Number(useSearchParams().get("sent") ?? 0);
   const [status, setStatus] = useState<ReqStatus | "">("");
   const [open, setOpen] = useState<string | null>(null);
@@ -75,13 +73,12 @@ function History() {
         <ErrorBox error={error} />
         {isLoading ? <Spinner /> : (
           <div className="bg-white border border-line rounded-[16px] overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-[14px]">
+            <table className="w-full min-w-[700px] border-collapse text-[14px]">
               <thead><tr className="bg-thead text-text2 text-left">
                 <th scope="col" className="px-4 py-3 font-semibold">{t("c_n")}</th>
                 <th scope="col" className="p-3 font-semibold">{t("c_date")}</th>
                 <th scope="col" className="p-3 font-semibold">{t("c_seller")}</th>
                 <th scope="col" className="p-3 font-semibold text-right">{t("c_items")}</th>
-                <th scope="col" className="p-3 font-semibold text-right">{t("c_sum")}</th>
                 <th scope="col" className="p-3 font-semibold">{t("c_status")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold text-right">{t("c_excel")}</th>
               </tr></thead>
@@ -93,16 +90,15 @@ function History() {
                         <button type="button" aria-expanded={open === h.id} onClick={() => setOpen(open === h.id ? null : h.id)} className="bg-transparent border-0 p-0 font-bold text-primary tnum">№ {h.number}</button>
                       </td>
                       <td className="p-3 tnum">{fmtDate(h.created_at, locale)}</td>
-                      <td className="p-3"><span className="flex flex-col gap-[2px]"><strong>{h.counterpart.name}</strong><span className="text-[13px] text-muted">{city(h.counterpart.city)}</span></span></td>
+                      <td className="p-3"><strong>{h.counterpart.name}</strong></td>
                       <td className="p-3 text-right">{h.items_count}</td>
-                      <td className="p-3 text-right font-bold tnum whitespace-nowrap">{fmtKzt(h.total_kzt)}</td>
                       <td className="p-3"><Badge tone={REQ_TONE[h.status]!} size="md">{c(`statuses.${h.status}`)}</Badge></td>
                       <td className="py-2 px-4 text-right">
                         <button type="button" onClick={() => void download(`/api/buyer/requests/${h.id}/export.xlsx`)} aria-label={t("dl_one", { n: h.number })}
                           className="inline-flex items-center gap-[6px] text-[13px] font-bold h-9 px-3 rounded-[8px] border border-field bg-white text-success-on"><Download size={16} aria-hidden />.xlsx</button>
                       </td>
                     </tr>
-                    {open === h.id && <tr><td colSpan={7} className="p-0"><Detail id={h.id} /></td></tr>}
+                    {open === h.id && <tr><td colSpan={6} className="p-0"><Detail id={h.id} /></td></tr>}
                   </Fragment>
                 ))}
               </tbody>

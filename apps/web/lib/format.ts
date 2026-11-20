@@ -14,6 +14,11 @@ export function fmtMm(v: string | number, locale: string): string {
   return locale === "en" ? s : s.replace(".", ",");
 }
 
+/** width × length only (buyer side does not show thickness) */
+export function fmtWL(w: string, l: string, locale: string): string {
+  return `${fmtMm(w, locale)} × ${fmtMm(l, locale)}`;
+}
+
 export function fmtSize(w: string, l: string, t: string, locale: string): string {
   return `${fmtMm(w, locale)} × ${fmtMm(l, locale)} × ${fmtMm(t, locale)}`;
 }

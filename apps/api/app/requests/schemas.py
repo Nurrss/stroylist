@@ -8,11 +8,25 @@ from pydantic import BaseModel, ConfigDict, Field
 Status = Literal["new", "in_progress", "done", "rejected"]
 
 
+class Edges(BaseModel):
+    """Кромка: L1/L2 — long sides, W1/W2 — short sides."""
+
+    edge_l1: bool = False
+    edge_l2: bool = False
+    edge_w1: bool = False
+    edge_w2: bool = False
+
+
 class CartQtyIn(BaseModel):
     qty: int = Field(ge=1, le=100_000)
+    # omitted = keep what is already set on the draft line
+    edge_l1: bool | None = None
+    edge_l2: bool | None = None
+    edge_w1: bool | None = None
+    edge_w2: bool | None = None
 
 
-class CartLine(BaseModel):
+class CartLine(Edges):
     product_id: uuid.UUID
     material: str
     width_mm: Decimal
@@ -46,7 +60,7 @@ class SubmitIn(BaseModel):
     comment: str = Field(default="", max_length=2000)
 
 
-class ItemOut(BaseModel):
+class ItemOut(Edges):
     model_config = ConfigDict(from_attributes=True)
 
     product_id: uuid.UUID | None

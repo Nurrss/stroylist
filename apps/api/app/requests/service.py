@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.excel.i18n import REQUEST_TEXT, loc
 from app.products.models import Product
-from app.requests.models import Request, RequestItem
+from app.requests.models import EDGE_FIELDS, Request, RequestItem
 from app.requests.schemas import ItemOut, Party, RequestBrief, RequestDetail
 from app.users.models import User
 
@@ -103,6 +103,7 @@ async def detail(db: AsyncSession, r: Request, *, as_role: str) -> RequestDetail
             qty_requested=i.qty_requested,
             stock=(stock.get(i.product_id, 0) if i.product_id else 0) if as_role == "seller" else None,
             sum_kzt=i.price_kzt * i.qty_requested,
+            **{f: getattr(i, f) for f in EDGE_FIELDS},
         )
         for i in items
     ]

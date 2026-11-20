@@ -5,6 +5,9 @@ PRODUCT_HEADERS = {
 }
 PRODUCT_FIELDS = ["material", "width_mm", "length_mm", "thickness_mm", "qty", "price_kzt", "city", "note"]
 
+# кромка: L1/L2 — long sides, W1/W2 — short sides (same labels in every language)
+EDGE_HEADERS = ["L1", "L2", "W1", "W2"]
+
 REQUEST_TEXT = {
     "ru": {
         "request": "Заявка",
@@ -18,6 +21,9 @@ REQUEST_TEXT = {
         "items": "Товаров",
         "draft": "Черновик заявки",
         "cols": ["Материал", "Ширина, мм", "Длина, мм", "Толщина, мм", "Кол-во, шт", "Цена/шт, ₸", "Сумма, ₸"],
+        "cols_buyer": ["Материал", "Ширина, мм", "Длина, мм", "Кол-во, шт"],
+        "qty": "Кол-во, шт",
+        "yes": "Да",
         "total": "Итого",
         "sum": "Сумма, ₸",
         "list": "Заявки",
@@ -36,6 +42,9 @@ REQUEST_TEXT = {
         "items": "Тауарлар",
         "draft": "Өтінім жобасы",
         "cols": ["Материал", "Ені, мм", "Ұзындығы, мм", "Қалыңдығы, мм", "Саны, дана", "Бағасы/дана, ₸", "Сомасы, ₸"],
+        "cols_buyer": ["Материал", "Ені, мм", "Ұзындығы, мм", "Саны, дана"],
+        "qty": "Саны, дана",
+        "yes": "Иә",
         "total": "Барлығы",
         "sum": "Сомасы, ₸",
         "list": "Өтінімдер",
@@ -54,6 +63,9 @@ REQUEST_TEXT = {
         "items": "Items",
         "draft": "Request draft",
         "cols": ["Material", "Width, mm", "Length, mm", "Thickness, mm", "Qty, pcs", "Price/pc, ₸", "Amount, ₸"],
+        "cols_buyer": ["Material", "Width, mm", "Length, mm", "Qty, pcs"],
+        "qty": "Qty, pcs",
+        "yes": "Yes",
         "total": "Total",
         "sum": "Amount, ₸",
         "list": "Requests",

@@ -15,7 +15,7 @@ from app.core.errors import err
 from app.excel import requests_xlsx
 from app.excel.writer import XLSX_MEDIA, xlsx_response_headers
 from app.products.models import Product
-from app.requests.models import CartItem, Request, RequestItem
+from app.requests.models import EDGE_FIELDS, CartItem, Request, RequestItem
 from app.requests.schemas import (
     CartGroup,
     CartLine,
@@ -73,6 +73,7 @@ async def build_cart(db: AsyncSession, user: User) -> CartOut:
             qty=qty,
             sum_kzt=p.price_kzt * qty,
             available=available,
+            **{f: getattr(ci, f) for f in EDGE_FIELDS},
         )
         g.lines.append(line)
         if available:
@@ -96,8 +97,9 @@ async def put_cart(
     if p is None:
         raise err(404, "product_not_found")
     qty = min(body.qty, p.qty)
-    stmt = insert(CartItem).values(buyer_id=user.id, product_id=p.id, qty=qty)
-    stmt = stmt.on_conflict_do_update(constraint="uq_cart_buyer_product", set_={"qty": qty})
+    edges = {f: v for f in EDGE_FIELDS if (v := getattr(body, f)) is not None}
+    stmt = insert(CartItem).values(buyer_id=user.id, product_id=p.id, qty=qty, **edges)
+    stmt = stmt.on_conflict_do_update(constraint="uq_cart_buyer_product", set_={"qty": qty, **edges})
     await db.execute(stmt)
     await db.commit()
     return await build_cart(db, user)
@@ -134,6 +136,7 @@ async def export_cart(user: User = Depends(buyer), db: AsyncSession = Depends(ge
                         "thickness_mm": ln.thickness_mm,
                         "qty": ln.qty,
                         "price_kzt": ln.price_kzt,
+                        **{f: getattr(ln, f) for f in EDGE_FIELDS},
                     }
                     for ln in g.lines
                     if ln.available
@@ -189,6 +192,7 @@ async def submit(body: SubmitIn, user: User = Depends(buyer), db: AsyncSession =
                     price_kzt=p.price_kzt,
                     city=p.city,
                     qty_requested=ci.qty,
+                    **{f: getattr(ci, f) for f in EDGE_FIELDS},
                 )
             )
         audit(db, user.id, "request.create", f"request:{r.id}", {"seller_id": str(seller_id)})
@@ -225,6 +229,7 @@ async def _xlsx_dicts(db: AsyncSession, reqs: list[RequestDetail], me: User, as_
                         "thickness_mm": i.thickness_mm,
                         "qty": i.qty_requested,
                         "price_kzt": i.price_kzt,
+                        **{f: getattr(i, f) for f in EDGE_FIELDS},
                     }
                     for i in d.items
                 ],
@@ -250,7 +255,9 @@ async def _export_one(db: AsyncSession, user: User, as_role: str, request_id: uu
     if r is None:
         raise err(404, "request_not_found")
     d = await detail(db, r, as_role=as_role)
-    data = requests_xlsx.single_request(user.locale, (await _xlsx_dicts(db, [d], user, as_role))[0])
+    data = requests_xlsx.single_request(
+        user.locale, (await _xlsx_dicts(db, [d], user, as_role))[0], viewer_role=as_role
+    )
     return Response(
         data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(_filename(r.number, r.created_at.date()))
     )

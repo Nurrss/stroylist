@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     ForeignKey,
     Integer,
     Numeric,
@@ -20,8 +21,18 @@ from app.core.db import Base
 
 request_number_seq = Sequence("request_number_seq", start=1001)
 
+# Edge banding (кромка) per side: L1/L2 — the two long sides, W1/W2 — the two short sides
+EDGE_FIELDS = ("edge_l1", "edge_l2", "edge_w1", "edge_w2")
 
-class CartItem(Base):
+
+class EdgesMixin:
+    edge_l1: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    edge_l2: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    edge_w1: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    edge_w2: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class CartItem(EdgesMixin, Base):
     __tablename__ = "cart_items"
     __table_args__ = (UniqueConstraint("buyer_id", "product_id", name="uq_cart_buyer_product"),)
 
@@ -47,7 +58,7 @@ class Request(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
-class RequestItem(Base):
+class RequestItem(EdgesMixin, Base):
     __tablename__ = "request_items"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

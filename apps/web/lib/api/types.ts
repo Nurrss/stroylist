@@ -79,7 +79,17 @@ export interface CatalogPage {
   thicknesses: string[];
 }
 
-export interface CartLine {
+/** Кромка: L1/L2 — long sides, W1/W2 — short sides */
+export interface Edges {
+  edge_l1: boolean;
+  edge_l2: boolean;
+  edge_w1: boolean;
+  edge_w2: boolean;
+}
+
+export const EDGE_KEYS = ["edge_l1", "edge_l2", "edge_w1", "edge_w2"] as const;
+
+export interface CartLine extends Edges {
   product_id: string;
   material: string;
   width_mm: string;
@@ -120,7 +130,7 @@ export interface RequestBrief {
   comment: string;
 }
 
-export interface RequestItem {
+export interface RequestItem extends Edges {
   product_id: string | null;
   material: string;
   width_mm: string;

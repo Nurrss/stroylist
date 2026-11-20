@@ -128,3 +128,34 @@ async def test_excel_exports(seller, seller2, buyer):
     assert wb.worksheets[0].max_row == 4  # header + 2 requests + total
     r = await seller.get("/api/seller/requests/export.xlsx", params={"status": "done"})
     assert load_workbook(io.BytesIO(r.content)).worksheets[0].max_row == 2
+
+
+async def test_edges_flow(seller, seller2, buyer):
+    a1, a2, _ = await _setup(seller, seller2, buyer)
+    # set edges on a draft line; a later qty-only update keeps them
+    r = await buyer.put(f"/api/buyer/cart/{a1}", json={"qty": 6, "edge_l1": True, "edge_w2": True})
+    assert r.status_code == 200
+    r = await buyer.put(f"/api/buyer/cart/{a1}", json={"qty": 5})
+    line = next(ln for g in r.json()["groups"] for ln in g["lines"] if ln["product_id"] == a1)
+    assert (line["edge_l1"], line["edge_l2"], line["edge_w1"], line["edge_w2"]) == (True, False, False, True)
+
+    await buyer.post("/api/buyer/cart/submit", json={})
+    req = next(x for x in (await seller.get("/api/seller/requests")).json()["items"] if x["items_count"] == 2)
+    d = (await seller.get(f"/api/seller/requests/{req['id']}")).json()
+    item = next(i for i in d["items"] if i["product_id"] == a1)
+    assert item["edge_l1"] and item["edge_w2"] and not item["edge_l2"] and not item["edge_w1"]
+
+    # buyer Excel: no thickness / price / city, edge columns present
+    r = await buyer.get(f"/api/buyer/requests/{req['id']}/export.xlsx")
+    values = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    header = next(v for v in values if v[0] == "Материал")
+    assert header[:8] == ["Материал", "Ширина, мм", "Длина, мм", "Кол-во, шт", "L1", "L2", "W1", "W2"]
+    first = values[values.index(header) + 1]
+    assert first[3] == 5 and first[4:8] == ["Да", None, None, "Да"]
+    assert not any("Цена" in str(c) or "Толщина" in str(c) for row in values for c in row if c)
+
+    # seller Excel keeps price and adds edges after the amount
+    r = await seller.get(f"/api/seller/requests/{req['id']}/export.xlsx")
+    values = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    header = next(v for v in values if v[0] == "Материал")
+    assert header[7:11] == ["L1", "L2", "W1", "W2"]

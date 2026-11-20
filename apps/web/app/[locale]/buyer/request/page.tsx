@@ -10,9 +10,9 @@ import { useCart } from "@/components/buyer/useCart";
 import { ErrorBox, Spinner } from "@/components/ui/States";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiError, download } from "@/lib/api/client";
-import type { CartLine } from "@/lib/api/types";
-import { fmtKzt, fmtSize, swatch } from "@/lib/format";
-import { useCityName } from "@/lib/useCities";
+import { EDGE_LABEL } from "@/components/common/EdgeList";
+import { EDGE_KEYS, type CartLine, type Edges } from "@/lib/api/types";
+import { fmtWL, swatch } from "@/lib/format";
 
 function Qty({ line, onSet, disabled }: { line: CartLine; onSet: (q: number) => void; disabled: boolean }) {
   const t = useTranslations("BuyerRequest");
@@ -28,11 +28,26 @@ function Qty({ line, onSet, disabled }: { line: CartLine; onSet: (q: number) => 
   );
 }
 
+/** Кромка: one checkbox per side (L1/L2 long, W1/W2 short) */
+function EdgeChecks({ line, onSet, disabled }: { line: CartLine; onSet: (e: Partial<Edges>) => void; disabled: boolean }) {
+  const t = useTranslations("BuyerRequest");
+  return (
+    <span className="flex items-center justify-center gap-[6px]">
+      {EDGE_KEYS.map((k) => (
+        <label key={k} className={`flex items-center gap-1 h-9 px-2 rounded-[8px] border text-[13px] font-bold cursor-pointer select-none ${line[k] ? "border-primary bg-primary-soft text-primary-onsoft" : "border-field bg-white text-text2"}`}>
+          <input type="checkbox" checked={line[k]} disabled={disabled} onChange={(e) => onSet({ [k]: e.target.checked })}
+            aria-label={t("edge_aria", { side: EDGE_LABEL[k], material: line.material })} className="w-4 h-4 m-0 accent-primary" />
+          {EDGE_LABEL[k]}
+        </label>
+      ))}
+    </span>
+  );
+}
+
 function Draft() {
   const t = useTranslations("BuyerRequest");
   const c = useTranslations("common");
   const locale = useLocale();
-  const city = useCityName();
   const router = useRouter();
   const qc = useQueryClient();
   const { cart, isLoading, error, put, remove, refetch } = useCart();
@@ -49,6 +64,8 @@ function Draft() {
   });
   const busy = put.isPending || remove.isPending || submit.isPending;
   const available = cart?.groups.filter((g) => g.lines.some((l) => l.available)) ?? [];
+  const totalQty = available.reduce((n, g) => n + g.lines.filter((l) => l.available).reduce((m, l) => m + l.qty, 0), 0);
+  const setLine = (l: CartLine, patch: { qty?: number; edges?: Partial<Edges> }) => put.mutate({ id: l.product_id, qty: patch.qty ?? l.qty, edges: patch.edges });
 
   return (
     <>
@@ -57,6 +74,7 @@ function Draft() {
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-[28px] font-extrabold h-tight">{t("h_draft")}</h1>
           <span className="text-[15px] text-muted">{t("sub_draft")}</span>
+          <span className="text-[14px] text-text2">{t("edge_hint")}</span>
         </div>
         <ErrorBox error={error || put.error || remove.error || submit.error} />
         {isLoading ? <Spinner /> : !cart?.count ? (
@@ -69,18 +87,16 @@ function Draft() {
             {cart.groups.map((g) => (
               <div key={g.seller_id} className="bg-white border border-line rounded-[16px] overflow-hidden">
                 <div className="flex flex-wrap justify-between items-center gap-2 px-[18px] py-[14px] border-b border-line bg-thead">
-                  <span className="flex flex-col gap-[2px]"><strong className="text-[16px]">{g.seller_name}</strong><span className="text-[13px] text-muted">{city(g.seller_city)}</span></span>
-                  <span className="text-[15px]">{t("sum")} <strong className="tnum">{fmtKzt(g.total_kzt)}</strong></span>
+                  <strong className="text-[16px]">{g.seller_name}</strong>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] border-collapse text-[14px]">
+                  <table className="w-full min-w-[820px] border-collapse text-[14px]">
                     <thead><tr className="text-text2 text-left">
                       <th scope="col" className="px-[18px] py-[10px] font-semibold">{t("c_mat")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_size")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_avail")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-center">{t("c_need")}</th>
-                      <th scope="col" className="p-[10px] font-semibold text-right">{t("c_price")}</th>
-                      <th scope="col" className="px-[18px] py-[10px] font-semibold text-right">{t("c_sum")}</th>
+                      <th scope="col" className="p-[10px] font-semibold text-center">{t("c_edge")}</th>
                       <th scope="col" className="w-12"><span className="sr-only">{t("remove")}</span></th>
                     </tr></thead>
                     <tbody>
@@ -88,11 +104,10 @@ function Draft() {
                         <tr key={l.product_id} className={`border-t border-divider ${l.available ? "" : "opacity-60"}`}>
                           <td className="px-[18px] py-[10px] font-semibold"><span className="flex items-center gap-[10px]"><span className="w-[14px] h-[14px] rounded-[4px] flex-none" style={{ background: swatch(l.material) }} />{l.material}</span>
                             {!l.available && <span className="block text-[12px] font-normal text-accent-on">{t("unavailable")}</span>}</td>
-                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtSize(l.width_mm, l.length_mm, l.thickness_mm, locale)}</td>
+                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtWL(l.width_mm, l.length_mm, locale)}</td>
                           <td className="p-[10px] text-right text-muted tnum">{l.stock}</td>
-                          <td className="py-[6px] px-[10px]"><Qty line={l} disabled={busy || !l.available} onSet={(q) => put.mutate({ id: l.product_id, qty: q })} /></td>
-                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtKzt(l.price_kzt)}</td>
-                          <td className="px-[18px] py-[10px] text-right font-bold tnum whitespace-nowrap">{fmtKzt(l.sum_kzt)}</td>
+                          <td className="py-[6px] px-[10px]"><Qty line={l} disabled={busy || !l.available} onSet={(q) => setLine(l, { qty: q })} /></td>
+                          <td className="py-[6px] px-[10px]"><EdgeChecks line={l} disabled={busy || !l.available} onSet={(e) => setLine(l, { edges: e })} /></td>
                           <td className="pr-3"><button type="button" aria-label={`${t("remove")}: ${l.material}`} disabled={busy} onClick={() => remove.mutate(l.product_id)} className="w-9 h-9 border-0 rounded-[8px] bg-transparent text-faint hover:bg-chip flex items-center justify-center"><Trash2 size={18} aria-hidden /></button></td>
                         </tr>
                       ))}
@@ -105,7 +120,7 @@ function Draft() {
               <textarea rows={3} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t("comment_ph")} className="font-normal text-[15px] px-[14px] py-3 border border-field rounded-[10px] resize-y" />
             </label>
             <div className="flex flex-wrap items-center gap-4 bg-white border border-line rounded-[16px] px-[18px] py-4">
-              <span className="flex-auto text-[16px]">{t("total")} <strong className="text-[20px] tnum">{fmtKzt(cart.total_kzt)}</strong> <span className="text-muted">· {t("sellers", { n: available.length })}</span></span>
+              <span className="flex-auto text-[16px]">{t("total")} <strong className="text-[20px] tnum">{t("total_qty", { n: totalQty })}</strong> <span className="text-muted">· {t("sellers", { n: available.length })}</span></span>
               <button type="button" disabled={busy || available.length === 0} onClick={() => submit.mutate()} className="btn btn-primary text-[16px] !font-bold h-[50px] px-6 rounded-[12px]">{t("send")}</button>
             </div>
           </>

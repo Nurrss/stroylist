@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { SellerShell } from "@/components/seller/SellerShell";
 import { Badge, REQ_TONE } from "@/components/ui/Badge";
 import { ErrorBox, Spinner } from "@/components/ui/States";
+import { EdgeList } from "@/components/common/EdgeList";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
@@ -111,11 +112,12 @@ function Requests() {
                   </div>
                 )}
                 <div className="overflow-x-auto border border-line rounded-[12px]">
-                  <table className="w-full min-w-[640px] border-collapse text-[14px]">
+                  <table className="w-full min-w-[720px] border-collapse text-[14px]">
                     <thead><tr className="bg-thead text-text2 text-left">
                       <th scope="col" className="px-[14px] py-[10px] font-semibold">{t("c_mat")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_size")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_need")}</th>
+                      <th scope="col" className="p-[10px] font-semibold">{t("c_edge")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_price")}</th>
                       <th scope="col" className="px-[14px] py-[10px] font-semibold text-right">{t("c_sum")}</th>
                     </tr></thead>
@@ -125,11 +127,12 @@ function Requests() {
                           <td className="px-[14px] py-[10px] font-semibold">{it.material}{!it.product_id && <span className="block text-[12px] font-normal text-muted">{t("deleted")}</span>}</td>
                           <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtSize(it.width_mm, it.length_mm, it.thickness_mm, locale)}</td>
                           <td className={`p-[10px] text-right tnum ${(it.stock ?? 0) < it.qty_requested ? "text-accent-on font-bold" : ""}`}>{it.qty_requested} / {it.stock ?? 0}</td>
+                          <td className="p-[10px]"><EdgeList e={it} /></td>
                           <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtKzt(it.price_kzt)}</td>
                           <td className="px-[14px] py-[10px] text-right font-bold tnum whitespace-nowrap">{fmtKzt(it.sum_kzt)}</td>
                         </tr>
                       ))}
-                      <tr className="border-t border-line bg-thead"><td colSpan={4} className="px-[14px] py-3 font-bold">{t("total")}</td><td className="px-[14px] py-3 text-right font-extrabold text-[16px] tnum whitespace-nowrap">{fmtKzt(d.total_kzt)}</td></tr>
+                      <tr className="border-t border-line bg-thead"><td colSpan={5} className="px-[14px] py-3 font-bold">{t("total")}</td><td className="px-[14px] py-3 text-right font-extrabold text-[16px] tnum whitespace-nowrap">{fmtKzt(d.total_kzt)}</td></tr>
                     </tbody>
                   </table>
                 </div>

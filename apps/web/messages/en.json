@@ -64,7 +64,7 @@
     "s_new": "Newest first",
     "s_cheap": "Cheapest first",
     "s_qty": "By quantity",
-    "size": "W × L × T, mm",
+    "size": "W × L, mm",
     "qty": "Qty",
     "price": "Price/pc",
     "seller": "Seller",
@@ -570,7 +570,8 @@
     "note": "The buyer sees the status in “My requests”. Stock is not deducted automatically — update it in “My items”.",
     "empty": "No requests yet",
     "pick": "Select a request on the left",
-    "deleted": "item deleted"
+    "deleted": "item deleted",
+    "c_edge": "Edge"
   },
   "BuyerRequest": {
     "tabs_aria": "Requests",
@@ -582,7 +583,7 @@
     "sub_draft": "Each seller gets a separate request. You can change quantities.",
     "sum": "Amount:",
     "c_mat": "Material",
-    "c_size": "W × L × T, mm",
+    "c_size": "W × L, mm",
     "c_avail": "In stock",
     "c_need": "Needed, pcs",
     "c_price": "Price/pc",
@@ -607,7 +608,11 @@
     "c_excel": "Excel",
     "dl_one": "Download request {n} to Excel",
     "list_empty": "You haven’t sent any requests yet",
-    "all": "All statuses"
+    "all": "All statuses",
+    "c_edge": "Edge",
+    "edge_hint": "Edge banding: L1, L2 are the long sides, W1, W2 the short sides. Tick the sides that need an edge.",
+    "edge_aria": "Edge {side}: {material}",
+    "total_qty": "{n} pcs"
   },
   "Catalog": {
     "complain": "Report",
