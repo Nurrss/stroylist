@@ -1,12 +1,13 @@
-PRODUCT_HEADERS = {
-    "ru": ["Материал", "Ширина мм", "Длина мм", "Кол-во шт", "Заметки"],
-    "kk": ["Материал", "Ені мм", "Ұзындығы мм", "Саны дана", "Ескертпелер"],
-    "en": ["Material", "Width mm", "Length mm", "Qty pcs", "Notes"],
-}
-PRODUCT_FIELDS = ["material", "width_mm", "length_mm", "qty", "note"]
+from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
 
-# кромка: L1/L2 — long sides, W1/W2 — short sides (same labels in every language)
-EDGE_HEADERS = ["L1", "L2", "W1", "W2"]
+# L1/L2/W1/W2 — кромка (edge banding): long sides, short sides
+PRODUCT_HEADERS = {
+    "ru": ["Материал", "Ширина мм", "Длина мм", "Кол-во шт", *EDGE_HEADERS, "Заметки"],
+    "kk": ["Материал", "Ені мм", "Ұзындығы мм", "Саны дана", *EDGE_HEADERS, "Ескертпелер"],
+    "en": ["Material", "Width mm", "Length mm", "Qty pcs", *EDGE_HEADERS, "Notes"],
+}
+PRODUCT_FIELDS = ["material", "width_mm", "length_mm", "qty", *EDGE_FIELDS, "note"]
+YES = {"ru": "Да", "kk": "Иә", "en": "Yes"}
 
 REQUEST_TEXT = {
     "ru": {

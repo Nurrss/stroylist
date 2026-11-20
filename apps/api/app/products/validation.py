@@ -2,6 +2,8 @@
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from app.core.edges import EDGE_FIELDS, parse_edge
+
 LIMITS = {
     "width_mm": (Decimal("0.1"), Decimal("10000")),
     "length_mm": (Decimal("0.1"), Decimal("10000")),
@@ -9,7 +11,7 @@ LIMITS = {
 }
 TEXT_LIMITS = {"material": 120, "note": 500}
 REQUIRED = ("material", "width_mm", "length_mm", "qty")
-FIELDS = (*REQUIRED, "note")
+FIELDS = (*REQUIRED, *EDGE_FIELDS, "note")
 
 
 def _to_decimal(v) -> Decimal | None:
@@ -34,6 +36,8 @@ def _to_decimal(v) -> Decimal | None:
 
 def clean_field(field: str, value) -> tuple[object | None, str | None]:
     """Returns (clean_value, error_code)."""
+    if field in EDGE_FIELDS:
+        return parse_edge(value), None
     if field in TEXT_LIMITS:
         s = "" if value is None else str(value).strip()
         if field != "note" and not s:
@@ -71,6 +75,8 @@ def clean_row(data: dict, partial: bool = False) -> tuple[dict, dict[str, str]]:
             errors[field] = e
         else:
             clean[field] = v
-    if not partial and "note" not in clean:
-        clean["note"] = ""
+    if not partial:
+        clean.setdefault("note", "")
+        for f in EDGE_FIELDS:
+            clean.setdefault(f, False)
     return clean, errors

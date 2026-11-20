@@ -130,5 +130,30 @@ async def test_template_and_export(seller):
     r = await seller.get("/api/seller/products/export.xlsx")
     ws = load_workbook(io.BytesIO(r.content)).active
     heads = [c.value for c in ws[1]]
-    assert heads == ["Material", "Width mm", "Length mm", "Qty pcs", "Notes"]
+    assert heads == ["Material", "Width mm", "Length mm", "Qty pcs", "L1", "L2", "W1", "W2", "Notes"]
     assert ws["A2"].value == "ЛДСП Bkwalnut" and ws["B2"].value == 400 and ws["D2"].value == 12
+
+
+async def test_product_edges(seller, buyer):
+    # edge values from the table / paste: «да», «+», «1» → on; empty → off
+    pid = await add_product(seller, edge_l1="да", edge_l2="+", edge_w1="", edge_w2="1")
+    p = (await seller.get("/api/seller/products")).json()[0]
+    assert (p["edge_l1"], p["edge_l2"], p["edge_w1"], p["edge_w2"]) == (True, True, False, True)
+    r = await seller.patch("/api/seller/products/bulk", json={"upsert": [{"id": pid, "edge_l2": "0"}]})
+    assert r.json()["errors"] == []
+    assert (await seller.get("/api/seller/products")).json()[0]["edge_l2"] is False
+
+    # export: Да / empty in L1..W2; the file imports back with the same edges
+    r = await seller.get("/api/seller/products/export.xlsx")
+    ws = load_workbook(io.BytesIO(r.content)).active
+    assert [c.value for c in ws[2]][4:8] == ["Да", None, None, "Да"]
+    r = await seller.post("/api/seller/products/import/preview", files={"file": ("e.xlsx", r.content)})
+    row = r.json()["rows"][0]["data"]
+    assert (row["edge_l1"], row["edge_l2"], row["edge_w1"], row["edge_w2"]) == (True, False, False, True)
+
+    # buyer sees edges in the catalog; a new draft line starts with them
+    item = (await buyer.get("/api/catalog")).json()["items"][0]
+    assert item["edge_l1"] and item["edge_w2"] and not item["edge_l2"]
+    cart = (await buyer.put(f"/api/buyer/cart/{pid}", json={"qty": 1})).json()
+    line = cart["groups"][0]["lines"][0]
+    assert (line["edge_l1"], line["edge_l2"], line["edge_w1"], line["edge_w2"]) == (True, False, False, True)

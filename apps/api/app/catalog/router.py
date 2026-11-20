@@ -12,6 +12,7 @@ from app.catalog.models import Complaint
 from app.core.config import settings
 from app.core.db import get_db, utcnow
 from app.core.deps import require_active_access
+from app.core.edges import EDGE_FIELDS
 from app.core.errors import err
 from app.core.ratelimit import limiter
 from app.products.models import Product
@@ -55,6 +56,10 @@ class CatalogItem(BaseModel):
     width_mm: Decimal
     length_mm: Decimal
     qty: int
+    edge_l1: bool
+    edge_l2: bool
+    edge_w1: bool
+    edge_w2: bool
     note: str
     updated_at: datetime
     seller: SellerBrief
@@ -147,6 +152,7 @@ async def catalog(
             length_mm=p.length_mm,
             qty=p.qty,
             note=p.note,
+            **{f: getattr(p, f) for f in EDGE_FIELDS},
             updated_at=p.updated_at,
             seller=SellerBrief(id=p.seller_id, name=name),
             in_cart=bool(ic),

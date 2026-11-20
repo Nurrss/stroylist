@@ -94,7 +94,9 @@ async def put_cart(
         raise err(404, "product_not_found")
     qty = min(body.qty, p.qty)
     edges = {f: v for f in EDGE_FIELDS if (v := getattr(body, f)) is not None}
-    stmt = insert(CartItem).values(buyer_id=user.id, product_id=p.id, qty=qty, **edges)
+    # a new draft line starts with the seller's edges; the buyer can change them
+    initial = {f: getattr(p, f) for f in EDGE_FIELDS} | edges
+    stmt = insert(CartItem).values(buyer_id=user.id, product_id=p.id, qty=qty, **initial)
     stmt = stmt.on_conflict_do_update(constraint="uq_cart_buyer_product", set_={"qty": qty, **edges})
     await db.execute(stmt)
     await db.commit()

@@ -1,6 +1,12 @@
 // Mirrors apps/api/app/products/validation.py so bad cells are highlighted before saving.
-export const FIELDS = ["material", "width_mm", "length_mm", "qty", "note"] as const;
+// edge_* = кромка L1/L2 (long sides), W1/W2 (short sides): "1" = on, "" = off
+export const EDGES = ["edge_l1", "edge_l2", "edge_w1", "edge_w2"] as const;
+export const FIELDS = ["material", "width_mm", "length_mm", "qty", ...EDGES, "note"] as const;
 export type Field = (typeof FIELDS)[number];
+export const isEdge = (f: Field): f is (typeof EDGES)[number] => (EDGES as readonly string[]).includes(f);
+const TRUTHY = new Set(["1", "true", "да", "иә", "yes", "y", "+", "x", "х", "✓", "v"]);
+/** pasted / typed edge value → "1" or "" */
+export const edgeVal = (raw: string) => (TRUTHY.has(raw.trim().toLowerCase()) ? "1" : "");
 export const NUMERIC: Field[] = ["width_mm", "length_mm", "qty"];
 export const REQUIRED: Field[] = ["material", "width_mm", "length_mm", "qty"];
 
@@ -18,6 +24,7 @@ export function parseNum(v: string): number | null {
 }
 
 export function validate(field: Field, raw: string): string | null {
+  if (isEdge(field)) return null;
   const v = raw.trim();
   if (field in TEXT) {
     if (field !== "note" && !v) return "required";
@@ -35,6 +42,7 @@ export function validate(field: Field, raw: string): string | null {
 
 /** what we send: numbers cleaned of spaces, comma → dot */
 export function clean(field: Field, raw: string): string {
+  if (isEdge(field)) return edgeVal(raw) ? "1" : "0";
   const v = raw.trim();
   return NUMERIC.includes(field) ? v.replace(/[\s ]/g, "").replace(",", ".") : v;
 }

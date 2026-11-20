@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { BuyerShell } from "@/components/buyer/BuyerShell";
 import { ComplaintButton, ContactButtons } from "@/components/buyer/ContactButtons";
 import { useCart } from "@/components/buyer/useCart";
+import { EdgeList } from "@/components/common/EdgeList";
 import { ErrorBox, Spinner } from "@/components/ui/States";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
@@ -122,6 +123,7 @@ function Row({ r, onToggle, pending }: { r: CatalogItem; onToggle: () => void; p
       <td className="px-4 py-3" title={r.note || undefined}><span className="flex items-center gap-[10px] font-semibold whitespace-nowrap"><span className="w-[14px] h-[14px] rounded-[4px] flex-none" style={{ background: swatch(r.material) }} />{r.material}</span></td>
       <td className="p-3 text-right tnum whitespace-nowrap">{fmtWL(r.width_mm, r.length_mm, locale)}</td>
       <td className="p-3 text-right tnum whitespace-nowrap">{r.qty} {t("pcs")}</td>
+      <td className="p-3"><EdgeList e={r} /></td>
       <td className="p-3"><span className="flex flex-col gap-[2px]"><span className="font-semibold whitespace-nowrap">{r.seller.name}</span><span className="text-[13px] text-muted">{updated}</span></span></td>
       <td className="py-2 px-3 text-right"><ContactButtons productId={r.id} /></td>
       <td className="py-2 px-4 text-right whitespace-nowrap">
@@ -147,9 +149,10 @@ function Card({ r, onToggle, pending }: { r: CatalogItem; onToggle: () => void; 
         <span className="w-[14px] h-[14px] rounded-[4px] flex-none" style={{ background: swatch(r.material) }} />
         <span className="text-[16px] font-bold flex-1 min-w-0 break-words">{r.material}</span>
       </div>
-      <div className="grid grid-cols-2 gap-2 bg-thead rounded-[10px] p-[10px]">
+      <div className="grid grid-cols-3 gap-2 bg-thead rounded-[10px] p-[10px]">
         <span className="flex flex-col gap-[2px]"><span className="text-[12px] text-muted">{k("w")}</span><span className="text-[14px] font-semibold tnum">{fmtWL(r.width_mm, r.length_mm, locale)}</span></span>
         <span className="flex flex-col gap-[2px]"><span className="text-[12px] text-muted">{k("q")}</span><span className="text-[14px] font-semibold">{r.qty} {t("pcs")}</span></span>
+        <span className="flex flex-col gap-[2px]"><span className="text-[12px] text-muted">{t("edge")}</span><EdgeList e={r} /></span>
       </div>
       <div className="flex items-center gap-[10px] flex-wrap">
         <span className="flex-1 min-w-[120px] text-[13px] text-muted">{r.seller.name}</span>
@@ -228,6 +231,7 @@ function Catalog() {
                     <th scope="col" className="px-4 py-3 font-semibold">{t("material")}</th>
                     <th scope="col" className="p-3 font-semibold text-right">{t("size")}</th>
                     <th scope="col" className="p-3 font-semibold text-right">{t("qty")}</th>
+                    <th scope="col" className="p-3 font-semibold">{t("edge")}</th>
                     <th scope="col" className="p-3 font-semibold">{t("seller")}</th>
                     <th scope="col" className="p-3 font-semibold text-right">{t("contact")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold text-right">{t("req_col")}</th>

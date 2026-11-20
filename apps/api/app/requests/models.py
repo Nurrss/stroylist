@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
-    Boolean,
     ForeignKey,
     Integer,
     Numeric,
@@ -18,18 +17,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.edges import EDGE_FIELDS, EdgesMixin  # noqa: F401 - EDGE_FIELDS re-exported
 
 request_number_seq = Sequence("request_number_seq", start=1001)
-
-# Edge banding (кромка) per side: L1/L2 — the two long sides, W1/W2 — the two short sides
-EDGE_FIELDS = ("edge_l1", "edge_l2", "edge_w1", "edge_w2")
-
-
-class EdgesMixin:
-    edge_l1: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    edge_l2: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    edge_w1: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    edge_w2: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class CartItem(EdgesMixin, Base):

@@ -10,7 +10,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiError, download } from "@/lib/api/client";
 import type { Product } from "@/lib/api/types";
 import { fmtMm, fmtNum, swatch } from "@/lib/format";
-import { clean, FIELDS, NUMERIC, parseNum, REQUIRED, validate, type Field } from "./validation";
+import { clean, edgeVal, FIELDS, isEdge, NUMERIC, parseNum, REQUIRED, validate, type Field } from "./validation";
 
 type Vals = Record<Field, string>;
 interface Row {
@@ -30,7 +30,11 @@ function fromProduct(p: Product, locale: string): Row {
   const n = (v: string) => fmtMm(v, locale);
   return {
     key: p.id, id: p.id, version: 0, dirty: new Set(), errs: {}, hidden: p.is_hidden,
-    vals: { material: p.material, width_mm: n(p.width_mm), length_mm: n(p.length_mm), qty: String(p.qty), note: p.note },
+    vals: {
+      material: p.material, width_mm: n(p.width_mm), length_mm: n(p.length_mm), qty: String(p.qty),
+      edge_l1: p.edge_l1 ? "1" : "", edge_l2: p.edge_l2 ? "1" : "", edge_w1: p.edge_w1 ? "1" : "", edge_w2: p.edge_w2 ? "1" : "",
+      note: p.note,
+    },
   };
 }
 
@@ -140,7 +144,7 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
       for (const u of updates) {
         const r = map.get(u.key);
         if (!r) continue;
-        const vals = { ...r.vals, [u.f]: u.v };
+        const vals = { ...r.vals, [u.f]: isEdge(u.f) ? edgeVal(u.v) : u.v };
         const err = validate(u.f, u.v);
         const errs = { ...r.errs };
         if (err) errs[u.f] = err; else delete errs[u.f];
@@ -153,7 +157,7 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
   }
 
   function blankRow(): Row {
-    const vals: Vals = { material: "", width_mm: "", length_mm: "", qty: "1", note: "" };
+    const vals: Vals = { material: "", width_mm: "", length_mm: "", qty: "1", edge_l1: "", edge_l2: "", edge_w1: "", edge_w2: "", note: "" };
     const errs: Row["errs"] = {};
     for (const f of FIELDS) { const e = validate(f, vals[f]); if (e) errs[f] = e; }
     return { key: newKey(), vals, errs, dirty: new Set(FIELDS), version: 1 };
@@ -173,7 +177,8 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
 
   // ---------------- table model (TanStack) ----------------
   const labels: Record<Field, string> = {
-    material: t("c_mat"), width_mm: t("c_w"), length_mm: t("c_l"), qty: t("c_q"), note: t("c_note"),
+    material: t("c_mat"), width_mm: t("c_w"), length_mm: t("c_l"), qty: t("c_q"),
+    edge_l1: "L1", edge_l2: "L2", edge_w1: "W1", edge_w2: "W2", note: t("c_note"),
   };
   const columns = useMemo(() => FIELDS.map((f) => ch.accessor((r) => r.vals[f], { id: f })), []);
   const table = useReactTable({
@@ -206,12 +211,13 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
   function focusCell(key: string, col: number) {
     const el = document.querySelector<HTMLInputElement>(`input[data-row="${CSS.escape(key)}"][data-col="${col}"]`);
     el?.focus();
-    el?.select();
+    if (el?.type !== "checkbox") el?.select();
   }
   function move(rowIdx: number, col: number, dr: number, dc: number) {
     let r = rowIdx, cc = col + dc;
-    if (cc > 7) { cc = 0; r += 1; }
-    if (cc < 0) { cc = 7; r -= 1; }
+    const last = FIELDS.length - 1;
+    if (cc > last) { cc = 0; r += 1; }
+    if (cc < 0) { cc = last; r -= 1; }
     r += dr;
     const target = visible[r];
     if (target) focusCell(target.key, cc);
@@ -219,6 +225,7 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
   }
   function onKey(e: KeyboardEvent<HTMLInputElement>, row: Row, rowIdx: number, col: number) {
     const el = e.currentTarget;
+    const box = el.type === "checkbox";
     if (e.key === "Tab") {
       const ok = move(rowIdx, col, 0, e.shiftKey ? -1 : 1);
       if (ok) e.preventDefault();
@@ -232,8 +239,8 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
       el.select();
     } else if (e.key === "ArrowDown") { e.preventDefault(); move(rowIdx, col, 1, 0); }
     else if (e.key === "ArrowUp") { e.preventDefault(); move(rowIdx, col, -1, 0); }
-    else if (e.key === "ArrowLeft" && el.selectionStart === 0 && el.selectionEnd === 0) { e.preventDefault(); move(rowIdx, col, 0, -1); }
-    else if (e.key === "ArrowRight" && el.selectionStart === el.value.length) { e.preventDefault(); move(rowIdx, col, 0, 1); }
+    else if (e.key === "ArrowLeft" && (box || (el.selectionStart === 0 && el.selectionEnd === 0))) { e.preventDefault(); move(rowIdx, col, 0, -1); }
+    else if (e.key === "ArrowRight" && (box || el.selectionStart === el.value.length)) { e.preventDefault(); move(rowIdx, col, 0, 1); }
   }
 
   /** Ctrl+V of a TSV block from Excel / Google Sheets */
@@ -279,7 +286,10 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
   const thBase = "px-[10px] py-[10px] font-semibold";
   const head: { f: Field; cls: string }[] = [
     { f: "material", cls: "min-w-[210px]" }, { f: "width_mm", cls: "text-right w-[100px]" }, { f: "length_mm", cls: "text-right w-[100px]" },
-    { f: "qty", cls: "text-right w-[84px]" }, { f: "note", cls: "min-w-[220px]" },
+    { f: "qty", cls: "text-right w-[84px]" },
+    { f: "edge_l1", cls: "text-center w-[52px]" }, { f: "edge_l2", cls: "text-center w-[52px]" },
+    { f: "edge_w1", cls: "text-center w-[52px]" }, { f: "edge_w2", cls: "text-center w-[52px]" },
+    { f: "note", cls: "min-w-[200px]" },
   ];
 
   return (
@@ -307,13 +317,14 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-[14px]">
+          <table className="w-full min-w-[980px] border-collapse text-[14px]">
             <thead>
               <tr className="bg-thead text-text2 text-left">
                 <th scope="col" className="w-11 py-[10px] pl-4 pr-2 font-semibold text-muted">№</th>
                 {head.map(({ f, cls }) => (
                   <th key={f} scope="col" className={`${thBase} ${cls}`} aria-sort={sort?.f === f ? (sort.desc ? "descending" : "ascending") : undefined}>
-                    <button type="button" onClick={() => sortBy(f)} aria-label={x("sort_by", { c: labels[f] })}
+                    <button type="button" onClick={() => sortBy(f)} aria-label={x("sort_by", { c: isEdge(f) ? `${t("c_edge")} ${labels[f]}` : labels[f] })}
+                      title={isEdge(f) ? t(f === "edge_l1" || f === "edge_l2" ? "edge_long" : "edge_short") : undefined}
                       className={`inline-flex items-center gap-1 bg-transparent border-0 p-0 font-semibold text-text2 ${cls.includes("text-right") ? "flex-row-reverse" : ""}`}>
                       {labels[f]}
                       {sort?.f === f && (sort.desc ? <ArrowDown size={14} aria-hidden /> : <ArrowUp size={14} aria-hidden />)}
@@ -330,6 +341,16 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
                   {FIELDS.map((f, ci) => {
                     const err = r.errs[f];
                     const showErr = err && (r.id || r.vals.material || r.dirty.has(f) && r.vals[f] !== "");
+                    if (isEdge(f)) {
+                      return (
+                        <td key={f} className="p-1 text-center">
+                          <input type="checkbox" className="w-[18px] h-[18px] m-0 accent-primary align-middle" data-row={r.key} data-col={ci}
+                            aria-label={`${t("c_edge")} ${labels[f]}, ${ri + 1}`} checked={r.vals[f] === "1"}
+                            onChange={(e) => setCells([{ key: r.key, f, v: e.target.checked ? "1" : "" }])}
+                            onKeyDown={(e) => onKey(e, r, ri, ci)} onPaste={(e) => onPaste(e, ri, ci)} />
+                        </td>
+                      );
+                    }
                     const input = (
                       <input
                         className={`cell ${NUMERIC.includes(f) ? "num" : ""} ${showErr ? "bad" : ""}`}
@@ -370,10 +391,10 @@ export function ProductGrid({ initial }: { initial: Product[] }) {
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan={10} className="px-4 py-8 text-center text-muted text-[15px]">{x("empty")}</td></tr>
+                <tr><td colSpan={11} className="px-4 py-8 text-center text-muted text-[15px]">{x("empty")}</td></tr>
               )}
               <tr className="border-t border-divider">
-                <td colSpan={10} className="px-3 py-[6px]">
+                <td colSpan={11} className="px-3 py-[6px]">
                   <button type="button" onClick={() => addRow()} className="flex items-center gap-2 text-[14px] font-semibold text-primary bg-transparent border-0 h-10 px-[6px]">
                     <Plus size={16} strokeWidth={2.5} aria-hidden />{t("add_inline")}
                   </button>

@@ -9,12 +9,8 @@ from tests.conftest import add_product
 
 async def _setup(seller, seller2, buyer):
     a1 = await add_product(seller)
-    a2 = await add_product(
-        seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17"
-    )
-    b1 = await add_product(
-        seller2, material="ЛДСП Cherry", width_mm="2750", length_mm="1830", qty="9"
-    )
+    a2 = await add_product(seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17")
+    b1 = await add_product(seller2, material="ЛДСП Cherry", width_mm="2750", length_mm="1830", qty="9")
     for pid, q in ((a1, 6), (a2, 4), (b1, 2)):
         r = await buyer.put(f"/api/buyer/cart/{pid}", json={"qty": q})
         assert r.status_code == 200

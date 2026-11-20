@@ -4,9 +4,9 @@ from zoneinfo import ZoneInfo
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from app.excel.i18n import EDGE_HEADERS, REQUEST_TEXT, loc
+from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
+from app.excel.i18n import REQUEST_TEXT, loc
 from app.excel.writer import autosize, to_bytes, write_table
-from app.requests.models import EDGE_FIELDS
 
 ALMATY = ZoneInfo("Asia/Almaty")
 BOLD = Font(bold=True)

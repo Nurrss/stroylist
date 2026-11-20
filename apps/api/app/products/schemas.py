@@ -14,6 +14,10 @@ class ProductOut(BaseModel):
     width_mm: Decimal
     length_mm: Decimal
     qty: int
+    edge_l1: bool
+    edge_l2: bool
+    edge_w1: bool
+    edge_w2: bool
     note: str
     is_hidden: bool
     updated_at: datetime
@@ -30,6 +34,10 @@ class BulkUpsertItem(BaseModel):
     width_mm: str | float | None = None
     length_mm: str | float | None = None
     qty: str | int | None = None
+    edge_l1: str | bool | int | None = None
+    edge_l2: str | bool | int | None = None
+    edge_w1: str | bool | int | None = None
+    edge_w2: str | bool | int | None = None
     note: str | None = None
 
 

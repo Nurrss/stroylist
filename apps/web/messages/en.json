@@ -85,7 +85,8 @@
     "c_items": "{n} products in request",
     "c_sellers": "from {m} sellers",
     "remove": "Remove filter",
-    "empty": "Nothing found. Try changing the filters."
+    "empty": "Nothing found. Try changing the filters.",
+    "edge": "Edge"
   },
   "Main": {
     "nav_catalog": "Catalog",
@@ -327,7 +328,10 @@
     "tot_qty": "Total, pcs:",
     "tot_area": "Total area:",
     "tot_sum": "Stock value:",
-    "hint": "Ctrl+V pastes rows from Excel"
+    "hint": "Ctrl+V pastes rows from Excel",
+    "c_edge": "Edge",
+    "edge_long": "Edge: long side",
+    "edge_short": "Edge: short side"
   },
   "common": {
     "lang": "Language",
@@ -493,6 +497,10 @@
       "Width, mm",
       "Length, mm",
       "Qty, pcs",
+      "L1",
+      "L2",
+      "W1",
+      "W2",
       "Notes"
     ],
     "template": "Download template .xlsx",
@@ -536,7 +544,8 @@
     "done_rep": "Table updated: {sum} items, already visible to buyers.",
     "done_skip": "Rows with errors skipped: {n} — fix them and import separately.",
     "open": "Open my items",
-    "again": "Import another file"
+    "again": "Import another file",
+    "c_edge": "Edge"
   },
   "SellerRequests": {
     "h1": "Requests",

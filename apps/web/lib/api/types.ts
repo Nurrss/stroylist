@@ -34,7 +34,7 @@ export interface AppConfig {
   payment_provider: string;
 }
 
-export interface Product {
+export interface Product extends Edges {
   id: string;
   material: string;
   width_mm: string;
@@ -45,7 +45,7 @@ export interface Product {
   updated_at: string;
 }
 
-export interface CatalogItem {
+export interface CatalogItem extends Edges {
   id: string;
   material: string;
   width_mm: string;

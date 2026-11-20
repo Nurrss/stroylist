@@ -10,9 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.db import get_db, utcnow
 from app.core.deps import require_active_access
+from app.core.edges import EDGE_FIELDS
 from app.core.errors import err
 from app.core.ratelimit import limiter
-from app.excel.i18n import PRODUCT_FIELDS, PRODUCT_HEADERS, loc
+from app.excel.i18n import PRODUCT_FIELDS, PRODUCT_HEADERS, YES, loc
 from app.excel.reader import read_product_rows, validate_xlsx_upload
 from app.excel.writer import XLSX_MEDIA, autosize, to_bytes, write_table, xlsx_response_headers
 from app.products.models import Product
@@ -143,7 +144,7 @@ async def template(user: User = Depends(seller)):
     wb = Workbook()
     ws = wb.active
     ws.title = "Products"
-    write_table(ws, 1, PRODUCT_HEADERS[lang], [["ЛДСП Bkwalnut", 400, 751, 12, ""]])
+    write_table(ws, 1, PRODUCT_HEADERS[lang], [["ЛДСП Bkwalnut", 400, 751, 12, YES[lang], YES[lang], "", "", ""]])
     autosize(ws, min_width=12)
     ws.freeze_panes = "A2"
     return Response(to_bytes(wb), media_type=XLSX_MEDIA, headers=xlsx_response_headers("stroylist-template.xlsx"))
@@ -162,7 +163,17 @@ async def export(user: User = Depends(seller), db: AsyncSession = Depends(get_db
         ws,
         1,
         PRODUCT_HEADERS[lang],
-        [[p.material, p.width_mm, p.length_mm, p.qty, p.note] for p in products],
+        [
+            [
+                p.material,
+                p.width_mm,
+                p.length_mm,
+                p.qty,
+                *(YES[lang] if getattr(p, f) else "" for f in EDGE_FIELDS),
+                p.note,
+            ]
+            for p in products
+        ],
     )
     autosize(ws, min_width=12)
     ws.freeze_panes = "A2"

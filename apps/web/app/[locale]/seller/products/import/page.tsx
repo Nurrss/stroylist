@@ -10,9 +10,13 @@ import { ErrorBox, Spinner } from "@/components/ui/States";
 import { Link } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { Product } from "@/lib/api/types";
+import { EdgeList } from "@/components/common/EdgeList";
+import { edgeVal } from "@/components/seller/validation";
 import { fmtMm } from "@/lib/format";
 
-interface PreviewRow { row: number; data: Record<string, string | number | null>; errors: Record<string, string> }
+interface PreviewRow { row: number; data: Record<string, string | number | boolean | null>; errors: Record<string, string> }
+/** clean rows carry booleans; rows with errors carry the raw cell («Да», «+», 1…) */
+const on = (v: unknown) => v === true || ((typeof v === "string" || typeof v === "number") && edgeVal(String(v)) === "1");
 interface Preview { total: number; ok: number; bad: number; rows: PreviewRow[] }
 
 export default function ImportPage() {
@@ -140,6 +144,7 @@ function ImportFlow() {
                 <th scope="col" className="px-4 py-[10px] font-semibold">{t("c_row")}</th>
                 <th scope="col" className="p-[10px] font-semibold">{t("c_mat")}</th>
                 {(["c_w", "c_l", "c_q"] as const).map((k) => <th key={k} scope="col" className="p-[10px] font-semibold text-right">{t(k)}</th>)}
+                <th scope="col" className="p-[10px] font-semibold">{t("c_edge")}</th>
                 <th scope="col" className="px-4 py-[10px] font-semibold">{t("c_check")}</th>
               </tr></thead>
               <tbody>
@@ -154,6 +159,7 @@ function ImportFlow() {
                       {(["width_mm", "length_mm", "qty"] as const).map((f) => (
                         <td key={f} className={cls(f)}>{num(r.data[f])}</td>
                       ))}
+                      <td className="p-[10px]"><EdgeList e={{ edge_l1: on(r.data.edge_l1), edge_l2: on(r.data.edge_l2), edge_w1: on(r.data.edge_w1), edge_w2: on(r.data.edge_w2) }} /></td>
                       <td className="px-4 py-[10px]">
                         <span className={`badge !text-[13px] !px-[10px] !py-1 ${bad ? "bg-accent-soft text-accent-on" : "bg-success-soft text-success-on"}`}>
                           {first ? `${t(`fields.${first[0]}` as "fields.material")} — ${cellT(first[1] as "required")}` : t("ok")}

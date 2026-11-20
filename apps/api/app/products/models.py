@@ -7,9 +7,10 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.edges import EdgesMixin
 
 
-class Product(Base):
+class Product(EdgesMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         CheckConstraint("qty >= 0", name="qty_nonneg"),
