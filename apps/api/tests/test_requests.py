@@ -10,10 +10,10 @@ from tests.conftest import add_product
 async def _setup(seller, seller2, buyer):
     a1 = await add_product(seller)
     a2 = await add_product(
-        seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17", price_kzt="1600"
+        seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17"
     )
     b1 = await add_product(
-        seller2, material="ЛДСП Cherry", width_mm="2750", length_mm="1830", qty="9", price_kzt="21500", city="Астана"
+        seller2, material="ЛДСП Cherry", width_mm="2750", length_mm="1830", qty="9"
     )
     for pid, q in ((a1, 6), (a2, 4), (b1, 2)):
         r = await buyer.put(f"/api/buyer/cart/{pid}", json={"qty": q})
@@ -25,7 +25,7 @@ async def test_cart_and_submit_multi_seller(seller, seller2, buyer):
     a1, a2, b1 = await _setup(seller, seller2, buyer)
     cart = (await buyer.get("/api/buyer/cart")).json()
     assert cart["count"] == 3 and cart["sellers"] == 2
-    assert cart["total_kzt"] == 6 * 1200 + 4 * 1600 + 2 * 21500
+    assert cart["total_qty"] == 6 + 4 + 2
     # qty is clamped to stock
     cart = (await buyer.put(f"/api/buyer/cart/{b1}", json={"qty": 100})).json()
     line = next(ln for g in cart["groups"] for ln in g["lines"] if ln["product_id"] == b1)
@@ -35,7 +35,7 @@ async def test_cart_and_submit_multi_seller(seller, seller2, buyer):
     assert r.status_code == 200, r.text
     reqs = r.json()["requests"]
     assert len(reqs) == 2
-    assert sorted(x["total_kzt"] for x in reqs) == sorted([6 * 1200 + 4 * 1600, 2 * 21500])
+    assert sorted(x["total_qty"] for x in reqs) == [2, 10]
     assert all(x["status"] == "new" and x["comment"] == "Заберу в субботу" for x in reqs)
     assert reqs[0]["number"] >= 1001
     assert (await buyer.get("/api/buyer/cart")).json()["count"] == 0
@@ -115,11 +115,11 @@ async def test_excel_exports(seller, seller2, buyer):
     ws = load_workbook(io.BytesIO(r.content)).active
     values = [[c.value for c in row] for row in ws.iter_rows()]
     total_row = next(v for v in values if v[0] == "Итого")
-    assert total_row[6] == req["total_kzt"] == 6 * 1200 + 4 * 1600
-    assert isinstance(total_row[6], int)
+    assert total_row[3] == req["total_qty"] == 6 + 4
+    assert isinstance(total_row[3], int)
     header_idx = next(i for i, v in enumerate(values) if v[0] == "Материал")
     first = values[header_idx + 1]
-    assert first[1] == 400 and first[4] == 6 and first[6] == 7200
+    assert first[1] == 400 and first[3] == 6
     assert ws.cell(row=header_idx + 1, column=1).font.bold
     r = await buyer.get(f"/api/buyer/requests/{req['id']}/export.xlsx")
     assert r.status_code == 200
@@ -154,8 +154,9 @@ async def test_edges_flow(seller, seller2, buyer):
     assert first[3] == 5 and first[4:8] == ["Да", None, None, "Да"]
     assert not any("Цена" in str(c) or "Толщина" in str(c) for row in values for c in row if c)
 
-    # seller Excel keeps price and adds edges after the amount
+    # seller Excel: same layout, no thickness / price / city either
     r = await seller.get(f"/api/seller/requests/{req['id']}/export.xlsx")
     values = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
     header = next(v for v in values if v[0] == "Материал")
-    assert header[7:11] == ["L1", "L2", "W1", "W2"]
+    assert header[:8] == ["Материал", "Ширина, мм", "Длина, мм", "Кол-во, шт", "L1", "L2", "W1", "W2"]
+    assert not any("Цена" in str(c) or "Толщина" in str(c) for row in values for c in row if c)

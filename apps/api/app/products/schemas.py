@@ -13,10 +13,7 @@ class ProductOut(BaseModel):
     material: str
     width_mm: Decimal
     length_mm: Decimal
-    thickness_mm: Decimal
     qty: int
-    price_kzt: int
-    city: str
     note: str
     is_hidden: bool
     updated_at: datetime
@@ -32,10 +29,7 @@ class BulkUpsertItem(BaseModel):
     material: str | None = None
     width_mm: str | float | None = None
     length_mm: str | float | None = None
-    thickness_mm: str | float | None = None
     qty: str | int | None = None
-    price_kzt: str | int | None = None
-    city: str | None = None
     note: str | None = None
 
 

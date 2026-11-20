@@ -117,10 +117,7 @@ PRODUCT = {
     "material": "ЛДСП Bkwalnut",
     "width_mm": "400",
     "length_mm": "751",
-    "thickness_mm": "16",
     "qty": "12",
-    "price_kzt": "1200",
-    "city": "Алматы",
     "note": "",
 }
 

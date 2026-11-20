@@ -6,28 +6,26 @@ from tests.conftest import add_product, expire
 
 async def test_catalog_filters_and_facets(seller, seller2, buyer):
     await add_product(seller)
-    await add_product(seller, material="МДФ", width_mm="2070", length_mm="2800", price_kzt="14500")
-    await add_product(seller2, city="Астана", material="Фанера ФК", width_mm="1525", length_mm="1525")
+    await add_product(seller, material="МДФ", width_mm="2070", length_mm="2800", qty="30")
+    await add_product(seller2, material="Фанера ФК", width_mm="1525", length_mm="1525")
     r = await buyer.get("/api/catalog")
     assert r.status_code == 200
     data = r.json()
     assert data["total"] == 3
-    assert {c["value"]: c["count"] for c in data["cities"]} == {"Алматы": 2, "Астана": 1}
     item = data["items"][0]
     assert "phone" not in item["seller"] and "email" not in str(item)
-    r = await buyer.get("/api/catalog", params={"city": "Астана"})
-    assert r.json()["total"] == 1
-    assert {c["value"]: c["count"] for c in r.json()["cities"]} == {"Алматы": 2, "Астана": 1}
+    # thickness, price and city are no longer part of the catalog
+    assert not {"thickness_mm", "price_kzt", "city"} & item.keys() and "cities" not in data
     r = await buyer.get("/api/catalog", params={"w_min": 1000, "l_max": 2000})
     assert [i["material"] for i in r.json()["items"]] == ["Фанера ФК"]
-    r = await buyer.get("/api/catalog", params={"sort": "cheap"})
-    assert r.json()["items"][0]["price_kzt"] == 1200
+    r = await buyer.get("/api/catalog", params={"sort": "qty"})
+    assert r.json()["items"][0]["qty"] == 30
     r = await buyer.get("/api/catalog", params={"mat": "мдф"})
     assert r.json()["total"] == 1
     r = await buyer.get("/api/catalog", params={"mat": ["МДФ", "Фанера"]})
     assert r.json()["total"] == 2
     assert {m["value"] for m in r.json()["materials"]} == {"ЛДСП", "МДФ", "Фанера"}
-    r = await buyer.get("/api/catalog", params={"q": "ЛДСП 16"})
+    r = await buyer.get("/api/catalog", params={"q": "ЛДСП Bkwalnut"})
     assert r.json()["total"] == 1
     r = await buyer.get("/api/catalog", params={"mat": "%"})
     assert r.json()["total"] == 0

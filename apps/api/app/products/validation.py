@@ -5,12 +5,10 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 LIMITS = {
     "width_mm": (Decimal("0.1"), Decimal("10000")),
     "length_mm": (Decimal("0.1"), Decimal("10000")),
-    "thickness_mm": (Decimal("0.1"), Decimal("10000")),
     "qty": (1, 100_000),
-    "price_kzt": (1, 100_000_000),
 }
-TEXT_LIMITS = {"material": 120, "city": 80, "note": 500}
-REQUIRED = ("material", "width_mm", "length_mm", "thickness_mm", "qty", "price_kzt", "city")
+TEXT_LIMITS = {"material": 120, "note": 500}
+REQUIRED = ("material", "width_mm", "length_mm", "qty")
 FIELDS = (*REQUIRED, "note")
 
 
@@ -48,7 +46,7 @@ def clean_field(field: str, value) -> tuple[object | None, str | None]:
         if d is None:
             return None, "required" if value in (None, "") else "not_number"
         lo, hi = LIMITS[field]
-        if field in ("qty", "price_kzt"):
+        if field == "qty":
             if d != d.to_integral_value():
                 return None, "not_integer"
             d = int(d)

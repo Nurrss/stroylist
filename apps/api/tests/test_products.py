@@ -12,7 +12,7 @@ async def test_bulk_create_update_delete(seller):
             "upsert": [
                 {"tmp_id": "a", **PRODUCT},
                 {"tmp_id": "b", **PRODUCT, "width_mm": "10001"},  # invalid → skipped
-                {"tmp_id": "c", **PRODUCT, "material": "МДФ", "thickness_mm": "12,5"},
+                {"tmp_id": "c", **PRODUCT, "material": "МДФ", "width_mm": "12,5"},
             ]
         },
     )
@@ -21,11 +21,12 @@ async def test_bulk_create_update_delete(seller):
     assert {s["tmp_id"] for s in data["saved"]} == {"a", "c"}
     assert data["errors"][0]["tmp_id"] == "b" and data["errors"][0]["errors"] == {"width_mm": "out_of_range"}
     pid = data["saved"][0]["id"]
-    r = await seller.patch("/api/seller/products/bulk", json={"upsert": [{"id": pid, "qty": "5", "price_kzt": "-1"}]})
-    assert r.json()["errors"][0]["errors"] == {"price_kzt": "out_of_range"}
+    r = await seller.patch("/api/seller/products/bulk", json={"upsert": [{"id": pid, "qty": "5", "length_mm": "-1"}]})
+    assert r.json()["errors"][0]["errors"] == {"length_mm": "out_of_range"}
     items = (await seller.get("/api/seller/products")).json()
-    assert len(items) == 2 and items[0]["qty"] == 5 and items[0]["price_kzt"] == 1200
-    assert items[1]["thickness_mm"] == "12.5"
+    assert len(items) == 2 and items[0]["qty"] == 5 and items[0]["length_mm"] == "751.0"
+    assert items[1]["width_mm"] == "12.5"
+    assert not {"thickness_mm", "price_kzt", "city"} & items[0].keys()
     r = await seller.patch("/api/seller/products/bulk", json={"delete": [pid]})
     assert r.status_code == 200 and len((await seller.get("/api/seller/products")).json()) == 1
     assert len((await seller.get("/api/seller/products", params={"q": "мдф"})).json()) == 1
@@ -94,6 +95,7 @@ async def test_import_rejects_2001_rows(seller):
 
 
 async def test_import_preview_and_commit(seller):
+    # an old file with thickness / price / city columns still imports: those columns are ignored
     await add_product(seller)
     data = _xlsx(
         [
@@ -127,4 +129,6 @@ async def test_template_and_export(seller):
     assert ws["A1"].value == "Material" and ws["B1"].value == "Width mm"
     r = await seller.get("/api/seller/products/export.xlsx")
     ws = load_workbook(io.BytesIO(r.content)).active
-    assert ws["A2"].value == "ЛДСП Bkwalnut" and ws["B2"].value == 400 and isinstance(ws["F2"].value, int)
+    heads = [c.value for c in ws[1]]
+    assert heads == ["Material", "Width mm", "Length mm", "Qty pcs", "Notes"]
+    assert ws["A2"].value == "ЛДСП Bkwalnut" and ws["B2"].value == 400 and ws["D2"].value == 12

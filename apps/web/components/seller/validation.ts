@@ -1,17 +1,15 @@
 // Mirrors apps/api/app/products/validation.py so bad cells are highlighted before saving.
-export const FIELDS = ["material", "width_mm", "length_mm", "thickness_mm", "qty", "price_kzt", "city", "note"] as const;
+export const FIELDS = ["material", "width_mm", "length_mm", "qty", "note"] as const;
 export type Field = (typeof FIELDS)[number];
-export const NUMERIC: Field[] = ["width_mm", "length_mm", "thickness_mm", "qty", "price_kzt"];
-export const REQUIRED: Field[] = ["material", "width_mm", "length_mm", "thickness_mm", "qty", "price_kzt", "city"];
+export const NUMERIC: Field[] = ["width_mm", "length_mm", "qty"];
+export const REQUIRED: Field[] = ["material", "width_mm", "length_mm", "qty"];
 
 const LIMITS: Partial<Record<Field, [number, number, boolean]>> = {
   width_mm: [0.1, 10000, false],
   length_mm: [0.1, 10000, false],
-  thickness_mm: [0.1, 10000, false],
   qty: [1, 100000, true],
-  price_kzt: [1, 100000000, true],
 };
-const TEXT: Partial<Record<Field, number>> = { material: 120, city: 80, note: 500 };
+const TEXT: Partial<Record<Field, number>> = { material: 120, note: 500 };
 
 export function parseNum(v: string): number | null {
   const s = v.replace(/[\s ]/g, "").replace(",", ".");

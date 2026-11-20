@@ -38,10 +38,7 @@ SORTS = {
     "material": Product.material,
     "width_mm": Product.width_mm,
     "length_mm": Product.length_mm,
-    "thickness_mm": Product.thickness_mm,
     "qty": Product.qty,
-    "price_kzt": Product.price_kzt,
-    "city": Product.city,
     "created_at": Product.created_at,
     "updated_at": Product.updated_at,
 }
@@ -146,7 +143,7 @@ async def template(user: User = Depends(seller)):
     wb = Workbook()
     ws = wb.active
     ws.title = "Products"
-    write_table(ws, 1, PRODUCT_HEADERS[lang], [["ЛДСП Bkwalnut", 400, 751, 16, 12, 1200, user.city or "Алматы", ""]])
+    write_table(ws, 1, PRODUCT_HEADERS[lang], [["ЛДСП Bkwalnut", 400, 751, 12, ""]])
     autosize(ws, min_width=12)
     ws.freeze_panes = "A2"
     return Response(to_bytes(wb), media_type=XLSX_MEDIA, headers=xlsx_response_headers("stroylist-template.xlsx"))
@@ -165,7 +162,7 @@ async def export(user: User = Depends(seller), db: AsyncSession = Depends(get_db
         ws,
         1,
         PRODUCT_HEADERS[lang],
-        [[p.material, p.width_mm, p.length_mm, p.thickness_mm, p.qty, p.price_kzt, p.city, p.note] for p in products],
+        [[p.material, p.width_mm, p.length_mm, p.qty, p.note] for p in products],
     )
     autosize(ws, min_width=12)
     ws.freeze_panes = "A2"

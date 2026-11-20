@@ -12,16 +12,15 @@ import { EdgeList } from "@/components/common/EdgeList";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
-import { fmtDate, fmtDateTime, fmtKzt, fmtSize, formatPhone } from "@/lib/format";
-import { useCityName } from "@/lib/useCities";
+import { fmtDate, fmtDateTime, fmtWL, formatPhone } from "@/lib/format";
 
 const FILTERS: (ReqStatus | "all")[] = ["all", "new", "in_progress", "done"];
 
 function Requests() {
   const t = useTranslations("SellerRequests");
   const c = useTranslations("common");
+  const b = useTranslations("BuyerRequest");
   const locale = useLocale();
-  const city = useCityName();
   const qc = useQueryClient();
   const sp = useSearchParams();
   const router = useRouter();
@@ -85,7 +84,7 @@ function Requests() {
                   className={`text-left flex flex-col gap-[6px] p-4 rounded-[14px] bg-white ${on ? "border-2 border-primary" : "border border-line hover:border-field"}`}>
                   <span className="flex justify-between gap-2 items-center"><strong className="text-[15px] tnum">№ {r.number}</strong><Badge tone={REQ_TONE[r.status]!}>{c(`statuses.${r.status}`)}</Badge></span>
                   <span className="text-[15px] font-semibold">{r.counterpart.name}</span>
-                  <span className="text-[13px] text-muted tnum">{fmtDate(r.created_at, locale)} · {t("items", { n: r.items_count })} · {fmtKzt(r.total_kzt)}</span>
+                  <span className="text-[13px] text-muted tnum">{fmtDate(r.created_at, locale)} · {t("items", { n: r.items_count })} · {b("total_qty", { n: r.total_qty })}</span>
                 </button>
               );
             })}
@@ -101,7 +100,7 @@ function Requests() {
                   <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-3 items-center bg-thead rounded-[12px] px-4 py-[14px]">
-                  <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong><span className="text-[14px] text-text2">{city(d.counterpart.city)}</span></span>
+                  <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong></span>
                   <a href={`tel:${d.counterpart.phone}`} className="flex items-center h-10 px-[14px] rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(d.counterpart.phone)}</a>
                   <a href={d.counterpart.whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center gap-[6px] h-10 px-[14px] rounded-[10px] bg-success-soft !text-success-on text-[14px] font-bold"><MessageCircle size={18} aria-hidden />WhatsApp</a>
                 </div>
@@ -112,27 +111,23 @@ function Requests() {
                   </div>
                 )}
                 <div className="overflow-x-auto border border-line rounded-[12px]">
-                  <table className="w-full min-w-[720px] border-collapse text-[14px]">
+                  <table className="w-full min-w-[560px] border-collapse text-[14px]">
                     <thead><tr className="bg-thead text-text2 text-left">
                       <th scope="col" className="px-[14px] py-[10px] font-semibold">{t("c_mat")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_size")}</th>
                       <th scope="col" className="p-[10px] font-semibold text-right">{t("c_need")}</th>
                       <th scope="col" className="p-[10px] font-semibold">{t("c_edge")}</th>
-                      <th scope="col" className="p-[10px] font-semibold text-right">{t("c_price")}</th>
-                      <th scope="col" className="px-[14px] py-[10px] font-semibold text-right">{t("c_sum")}</th>
                     </tr></thead>
                     <tbody>
                       {d.items.map((it, i) => (
                         <tr key={i} className="border-t border-divider">
                           <td className="px-[14px] py-[10px] font-semibold">{it.material}{!it.product_id && <span className="block text-[12px] font-normal text-muted">{t("deleted")}</span>}</td>
-                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtSize(it.width_mm, it.length_mm, it.thickness_mm, locale)}</td>
+                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtWL(it.width_mm, it.length_mm, locale)}</td>
                           <td className={`p-[10px] text-right tnum ${(it.stock ?? 0) < it.qty_requested ? "text-accent-on font-bold" : ""}`}>{it.qty_requested} / {it.stock ?? 0}</td>
                           <td className="p-[10px]"><EdgeList e={it} /></td>
-                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtKzt(it.price_kzt)}</td>
-                          <td className="px-[14px] py-[10px] text-right font-bold tnum whitespace-nowrap">{fmtKzt(it.sum_kzt)}</td>
                         </tr>
                       ))}
-                      <tr className="border-t border-line bg-thead"><td colSpan={5} className="px-[14px] py-3 font-bold">{t("total")}</td><td className="px-[14px] py-3 text-right font-extrabold text-[16px] tnum whitespace-nowrap">{fmtKzt(d.total_kzt)}</td></tr>
+                      <tr className="border-t border-line bg-thead"><td colSpan={2} className="px-[14px] py-3 font-bold">{t("total")}</td><td className="p-[10px] text-right font-extrabold text-[16px] tnum whitespace-nowrap">{b("total_qty", { n: d.total_qty })}</td><td /></tr>
                     </tbody>
                   </table>
                 </div>

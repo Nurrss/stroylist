@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import String, and_, exists, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.models import Complaint
@@ -54,10 +54,7 @@ class CatalogItem(BaseModel):
     material: str
     width_mm: Decimal
     length_mm: Decimal
-    thickness_mm: Decimal
     qty: int
-    price_kzt: int
-    city: str
     note: str
     updated_at: datetime
     seller: SellerBrief
@@ -75,18 +72,14 @@ class CatalogOut(BaseModel):
     page: int
     pages: int
     page_size: int
-    cities: list[Facet]
     materials: list[Facet]
-    thicknesses: list[Decimal]
 
 
 def _esc(s: str) -> str:
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _filters(stmt, *, cities, material, w_min, w_max, l_min, l_max, thickness, q, skip_city=False, skip_material=False):
-    if cities and not skip_city:
-        stmt = stmt.where(Product.city.in_(cities))
+def _filters(stmt, *, material, w_min, w_max, l_min, l_max, q, skip_material=False):
     if material and not skip_material:
         # material categories from the filter: "ЛДСП" matches "ЛДСП Cherry", "ЛДСП Bkwalnut"…
         stmt = stmt.where(or_(*[Product.material.ilike(f"{_esc(m.strip())}%", escape="\\") for m in material]))
@@ -98,7 +91,6 @@ def _filters(stmt, *, cities, material, w_min, w_max, l_min, l_max, thickness, q
                     Product.material.ilike(like, escape="\\"),
                     Product.note.ilike(like, escape="\\"),
                     User.name.ilike(like, escape="\\"),
-                    func.cast(Product.thickness_mm, String).like(like),
                 )
             )
     if w_min is not None:
@@ -109,41 +101,34 @@ def _filters(stmt, *, cities, material, w_min, w_max, l_min, l_max, thickness, q
         stmt = stmt.where(Product.length_mm >= l_min)
     if l_max is not None:
         stmt = stmt.where(Product.length_mm <= l_max)
-    if thickness:
-        stmt = stmt.where(Product.thickness_mm.in_(thickness))
     return stmt
 
 
 @router.get("", response_model=CatalogOut)
 async def catalog(
-    city: list[str] = Query(default=[]),
     mat: list[str] = Query(default=[], max_length=20),
     q: str | None = Query(default=None, max_length=120),
     w_min: Decimal | None = Query(default=None, ge=0, le=10000),
     w_max: Decimal | None = Query(default=None, ge=0, le=10000),
     l_min: Decimal | None = Query(default=None, ge=0, le=10000),
     l_max: Decimal | None = Query(default=None, ge=0, le=10000),
-    t: list[Decimal] = Query(default=[]),
-    sort: Literal["new", "cheap", "qty"] = "new",
+    sort: Literal["new", "qty"] = "new",
     page: int = Query(default=1, ge=1, le=10000),
     user: User = Depends(buyer),
     db: AsyncSession = Depends(get_db),
 ):
     f = dict(
-        cities=city,
         material=[m for m in mat if m.strip()][:20],
         w_min=w_min,
         w_max=w_max,
         l_min=l_min,
         l_max=l_max,
-        thickness=t,
         q=q,
     )
     base = _filters(visible_products(), **f)
     total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
     order = {
         "new": [Product.updated_at.desc()],
-        "cheap": [Product.price_kzt.asc()],
         "qty": [Product.qty.desc()],
     }[sort]
     in_cart = exists().where(CartItem.buyer_id == user.id, CartItem.product_id == Product.id)
@@ -160,10 +145,7 @@ async def catalog(
             material=p.material,
             width_mm=p.width_mm,
             length_mm=p.length_mm,
-            thickness_mm=p.thickness_mm,
             qty=p.qty,
-            price_kzt=p.price_kzt,
-            city=p.city,
             note=p.note,
             updated_at=p.updated_at,
             seller=SellerBrief(id=p.seller_id, name=name),
@@ -171,25 +153,16 @@ async def catalog(
         )
         for p, name, ic in rows
     ]
-    # facets: city counts ignore the city filter itself (so other cities stay selectable)
-    city_q = _filters(visible_products(), skip_city=True, **f).subquery()
-    cities = (
-        await db.execute(select(city_q.c.city, func.count()).group_by(city_q.c.city).order_by(func.count().desc()))
-    ).all()
     mat_q = _filters(visible_products(), skip_material=True, **f).subquery()
     cat = func.split_part(mat_q.c.material, " ", 1)  # category = first word: "ЛДСП Cherry" → "ЛДСП"
     mats = (await db.execute(select(cat, func.count()).group_by(cat).order_by(func.count().desc()).limit(30))).all()
-    th_q = visible_products().subquery()
-    ths = (await db.scalars(select(th_q.c.thickness_mm).distinct().order_by(th_q.c.thickness_mm))).all()
     return CatalogOut(
         items=items,
         total=total,
         page=page,
         pages=max(1, -(-total // PAGE_SIZE)),
         page_size=PAGE_SIZE,
-        cities=[Facet(value=c, count=n) for c, n in cities],
         materials=[Facet(value=m, count=n) for m, n in mats],
-        thicknesses=list(ths),
     )
 
 

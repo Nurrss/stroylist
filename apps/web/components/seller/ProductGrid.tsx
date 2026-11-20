@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent,
 import { ConfirmModal } from "@/components/ui/Modal";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiError, download } from "@/lib/api/client";
-import type { Me, Product } from "@/lib/api/types";
+import type { Product } from "@/lib/api/types";
 import { fmtMm, fmtNum, swatch } from "@/lib/format";
 import { clean, FIELDS, NUMERIC, parseNum, REQUIRED, validate, type Field } from "./validation";
 
@@ -30,15 +30,14 @@ function fromProduct(p: Product, locale: string): Row {
   const n = (v: string) => fmtMm(v, locale);
   return {
     key: p.id, id: p.id, version: 0, dirty: new Set(), errs: {}, hidden: p.is_hidden,
-    vals: { material: p.material, width_mm: n(p.width_mm), length_mm: n(p.length_mm), thickness_mm: n(p.thickness_mm),
-      qty: String(p.qty), price_kzt: String(p.price_kzt), city: p.city, note: p.note },
+    vals: { material: p.material, width_mm: n(p.width_mm), length_mm: n(p.length_mm), qty: String(p.qty), note: p.note },
   };
 }
 
 type SaveState = "saved" | "saving" | "error";
 const ch = createColumnHelper<Row>();
 
-export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
+export function ProductGrid({ initial }: { initial: Product[] }) {
   const t = useTranslations("Seller");
   const x = useTranslations("SellerX");
   const cellT = useTranslations("cell");
@@ -154,7 +153,7 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
   }
 
   function blankRow(): Row {
-    const vals: Vals = { material: "", width_mm: "", length_mm: "", thickness_mm: "16", qty: "1", price_kzt: "", city: me.city || "Алматы", note: "" };
+    const vals: Vals = { material: "", width_mm: "", length_mm: "", qty: "1", note: "" };
     const errs: Row["errs"] = {};
     for (const f of FIELDS) { const e = validate(f, vals[f]); if (e) errs[f] = e; }
     return { key: newKey(), vals, errs, dirty: new Set(FIELDS), version: 1 };
@@ -174,8 +173,7 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
 
   // ---------------- table model (TanStack) ----------------
   const labels: Record<Field, string> = {
-    material: t("c_mat"), width_mm: t("c_w"), length_mm: t("c_l"), thickness_mm: t("c_t"), qty: t("c_q"),
-    price_kzt: t("c_p"), city: t("c_city"), note: t("c_note"),
+    material: t("c_mat"), width_mm: t("c_w"), length_mm: t("c_l"), qty: t("c_q"), note: t("c_note"),
   };
   const columns = useMemo(() => FIELDS.map((f) => ch.accessor((r) => r.vals[f], { id: f })), []);
   const table = useReactTable({
@@ -260,12 +258,11 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
   }
 
   // ---------------- totals ----------------
-  let qty = 0, area = 0, sum = 0;
+  let qty = 0, area = 0;
   for (const r of rows) {
     const q = parseNum(r.vals.qty) ?? 0;
     qty += q;
     area += ((parseNum(r.vals.width_mm) ?? 0) * (parseNum(r.vals.length_mm) ?? 0) * q) / 1e6;
-    sum += (parseNum(r.vals.price_kzt) ?? 0) * q;
   }
   const hasErrors = rows.some((r) => Object.keys(r.errs).length > 0 && (r.id || r.vals.material));
 
@@ -282,8 +279,7 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
   const thBase = "px-[10px] py-[10px] font-semibold";
   const head: { f: Field; cls: string }[] = [
     { f: "material", cls: "min-w-[210px]" }, { f: "width_mm", cls: "text-right w-[100px]" }, { f: "length_mm", cls: "text-right w-[100px]" },
-    { f: "thickness_mm", cls: "text-right w-[90px]" }, { f: "qty", cls: "text-right w-[84px]" }, { f: "price_kzt", cls: "text-right w-[110px]" },
-    { f: "city", cls: "w-[130px]" }, { f: "note", cls: "min-w-[160px]" },
+    { f: "qty", cls: "text-right w-[84px]" }, { f: "note", cls: "min-w-[220px]" },
   ];
 
   return (
@@ -311,7 +307,7 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] border-collapse text-[14px]">
+          <table className="w-full min-w-[760px] border-collapse text-[14px]">
             <thead>
               <tr className="bg-thead text-text2 text-left">
                 <th scope="col" className="w-11 py-[10px] pl-4 pr-2 font-semibold text-muted">№</th>
@@ -391,7 +387,6 @@ export function ProductGrid({ me, initial }: { me: Me; initial: Product[] }) {
           <span className="text-[14px] text-muted">{t("tot_rows")} <strong className="text-ink text-[16px] tnum">{rows.length}</strong></span>
           <span className="text-[14px] text-muted">{t("tot_qty")} <strong className="text-ink text-[16px] tnum">{fmtNum(qty)}</strong></span>
           <span className="text-[14px] text-muted">{t("tot_area")} <strong className="text-ink text-[16px] tnum">{locale === "en" ? area.toFixed(1) : area.toFixed(1).replace(".", ",")} м²</strong></span>
-          <span className="text-[14px] text-muted">{t("tot_sum")} <strong className="text-ink text-[16px] tnum">{fmtNum(sum)} ₸</strong></span>
           <div className="flex-1" />
           <span className="text-[13px] text-muted">{t("hint")}</span>
         </div>

@@ -31,28 +31,23 @@ class CartLine(Edges):
     material: str
     width_mm: Decimal
     length_mm: Decimal
-    thickness_mm: Decimal
-    price_kzt: int
-    city: str
     stock: int
     qty: int
-    sum_kzt: int
     available: bool
 
 
 class CartGroup(BaseModel):
     seller_id: uuid.UUID
     seller_name: str
-    seller_city: str
     lines: list[CartLine]
-    total_kzt: int
+    total_qty: int
 
 
 class CartOut(BaseModel):
     groups: list[CartGroup]
     count: int
     sellers: int
-    total_kzt: int
+    total_qty: int
 
 
 class SubmitIn(BaseModel):
@@ -67,12 +62,8 @@ class ItemOut(Edges):
     material: str
     width_mm: Decimal
     length_mm: Decimal
-    thickness_mm: Decimal
-    price_kzt: int
-    city: str
     qty_requested: int
     stock: int | None = None  # seller view: current qty on hand
-    sum_kzt: int
 
 
 class Party(BaseModel):
@@ -91,7 +82,7 @@ class RequestBrief(BaseModel):
     updated_at: datetime
     counterpart: Party
     items_count: int
-    total_kzt: int
+    total_qty: int
     comment: str
 
 

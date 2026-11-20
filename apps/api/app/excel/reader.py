@@ -23,17 +23,13 @@ HEADER_MAP.update(
         for k, v in {
             "Ширина": "width_mm",
             "Длина": "length_mm",
-            "Толщина": "thickness_mm",
             "Количество": "qty",
             "Кол-во": "qty",
-            "Цена": "price_kzt",
             "Заметка": "note",
             "Примечание": "note",
             "Width": "width_mm",
             "Length": "length_mm",
-            "Thickness": "thickness_mm",
             "Qty": "qty",
-            "Price": "price_kzt",
             "Note": "note",
         }.items()
     }

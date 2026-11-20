@@ -39,10 +39,7 @@ export interface Product {
   material: string;
   width_mm: string;
   length_mm: string;
-  thickness_mm: string;
   qty: number;
-  price_kzt: number;
-  city: string;
   note: string;
   is_hidden: boolean;
   updated_at: string;
@@ -53,10 +50,7 @@ export interface CatalogItem {
   material: string;
   width_mm: string;
   length_mm: string;
-  thickness_mm: string;
   qty: number;
-  price_kzt: number;
-  city: string;
   note: string;
   updated_at: string;
   seller: { id: string; name: string };
@@ -74,9 +68,7 @@ export interface CatalogPage {
   page: number;
   pages: number;
   page_size: number;
-  cities: Facet[];
   materials: Facet[];
-  thicknesses: string[];
 }
 
 /** Кромка: L1/L2 — long sides, W1/W2 — short sides */
@@ -94,20 +86,16 @@ export interface CartLine extends Edges {
   material: string;
   width_mm: string;
   length_mm: string;
-  thickness_mm: string;
-  price_kzt: number;
-  city: string;
   stock: number;
   qty: number;
-  sum_kzt: number;
   available: boolean;
 }
 
 export interface Cart {
-  groups: { seller_id: string; seller_name: string; seller_city: string; lines: CartLine[]; total_kzt: number }[];
+  groups: { seller_id: string; seller_name: string; lines: CartLine[]; total_qty: number }[];
   count: number;
   sellers: number;
-  total_kzt: number;
+  total_qty: number;
 }
 
 export interface Party {
@@ -126,7 +114,7 @@ export interface RequestBrief {
   updated_at: string;
   counterpart: Party;
   items_count: number;
-  total_kzt: number;
+  total_qty: number;
   comment: string;
 }
 
@@ -135,12 +123,8 @@ export interface RequestItem extends Edges {
   material: string;
   width_mm: string;
   length_mm: string;
-  thickness_mm: string;
-  price_kzt: number;
-  city: string;
   qty_requested: number;
   stock: number | null;
-  sum_kzt: number;
 }
 
 export interface RequestDetail extends RequestBrief {

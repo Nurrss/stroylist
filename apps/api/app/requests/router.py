@@ -58,7 +58,7 @@ async def build_cart(db: AsyncSession, user: User) -> CartOut:
     for ci, p, s in rows:
         g = groups.get(s.id)
         if g is None:
-            g = groups[s.id] = CartGroup(seller_id=s.id, seller_name=s.name, seller_city=s.city, lines=[], total_kzt=0)
+            g = groups[s.id] = CartGroup(seller_id=s.id, seller_name=s.name, lines=[], total_qty=0)
         available = (not p.is_hidden) and p.qty > 0 and has_active_access(s)
         qty = min(ci.qty, p.qty) if p.qty > 0 else ci.qty
         line = CartLine(
@@ -66,21 +66,17 @@ async def build_cart(db: AsyncSession, user: User) -> CartOut:
             material=p.material,
             width_mm=p.width_mm,
             length_mm=p.length_mm,
-            thickness_mm=p.thickness_mm,
-            price_kzt=p.price_kzt,
-            city=p.city,
             stock=p.qty,
             qty=qty,
-            sum_kzt=p.price_kzt * qty,
             available=available,
             **{f: getattr(ci, f) for f in EDGE_FIELDS},
         )
         g.lines.append(line)
         if available:
-            g.total_kzt += line.sum_kzt
+            g.total_qty += line.qty
     gl = list(groups.values())
     return CartOut(
-        groups=gl, count=sum(len(g.lines) for g in gl), sellers=len(gl), total_kzt=sum(g.total_kzt for g in gl)
+        groups=gl, count=sum(len(g.lines) for g in gl), sellers=len(gl), total_qty=sum(g.total_qty for g in gl)
     )
 
 
@@ -133,9 +129,7 @@ async def export_cart(user: User = Depends(buyer), db: AsyncSession = Depends(ge
                         "material": ln.material,
                         "width_mm": ln.width_mm,
                         "length_mm": ln.length_mm,
-                        "thickness_mm": ln.thickness_mm,
                         "qty": ln.qty,
-                        "price_kzt": ln.price_kzt,
                         **{f: getattr(ln, f) for f in EDGE_FIELDS},
                     }
                     for ln in g.lines
@@ -188,9 +182,6 @@ async def submit(body: SubmitIn, user: User = Depends(buyer), db: AsyncSession =
                     material=p.material,
                     width_mm=p.width_mm,
                     length_mm=p.length_mm,
-                    thickness_mm=p.thickness_mm,
-                    price_kzt=p.price_kzt,
-                    city=p.city,
                     qty_requested=ci.qty,
                     **{f: getattr(ci, f) for f in EDGE_FIELDS},
                 )
@@ -226,9 +217,7 @@ async def _xlsx_dicts(db: AsyncSession, reqs: list[RequestDetail], me: User, as_
                         "material": i.material,
                         "width_mm": i.width_mm,
                         "length_mm": i.length_mm,
-                        "thickness_mm": i.thickness_mm,
                         "qty": i.qty_requested,
-                        "price_kzt": i.price_kzt,
                         **{f: getattr(i, f) for f in EDGE_FIELDS},
                     }
                     for i in d.items
@@ -255,9 +244,7 @@ async def _export_one(db: AsyncSession, user: User, as_role: str, request_id: uu
     if r is None:
         raise err(404, "request_not_found")
     d = await detail(db, r, as_role=as_role)
-    data = requests_xlsx.single_request(
-        user.locale, (await _xlsx_dicts(db, [d], user, as_role))[0], viewer_role=as_role
-    )
+    data = requests_xlsx.single_request(user.locale, (await _xlsx_dicts(db, [d], user, as_role))[0])
     return Response(
         data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(_filename(r.number, r.created_at.date()))
     )

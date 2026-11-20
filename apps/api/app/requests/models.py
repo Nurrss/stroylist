@@ -67,7 +67,8 @@ class RequestItem(EdgesMixin, Base):
     material: Mapped[str] = mapped_column(String(120))
     width_mm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
     length_mm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
-    thickness_mm: Mapped[Decimal] = mapped_column(Numeric(8, 1))
-    price_kzt: Mapped[int] = mapped_column(Integer)
-    city: Mapped[str] = mapped_column(String(80))
+    # legacy snapshot fields, no longer filled
+    thickness_mm: Mapped[Decimal | None] = mapped_column(Numeric(8, 1), nullable=True)
+    price_kzt: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    city: Mapped[str | None] = mapped_column(String(80), nullable=True)
     qty_requested: Mapped[int] = mapped_column(Integer)

@@ -10,7 +10,7 @@ import { ErrorBox, Spinner } from "@/components/ui/States";
 import { Link } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { Product } from "@/lib/api/types";
-import { fmtMm, fmtNum } from "@/lib/format";
+import { fmtMm } from "@/lib/format";
 
 interface PreviewRow { row: number; data: Record<string, string | number | null>; errors: Record<string, string> }
 interface Preview { total: number; ok: number; bad: number; rows: PreviewRow[] }
@@ -135,12 +135,11 @@ function ImportFlow() {
             {preview.bad > 0 && <span className="flex items-center gap-2 bg-accent-soft text-accent-on rounded-[12px] px-4 py-3 text-[15px] font-bold"><AlertTriangle size={18} aria-hidden />{t("bad", { n: preview.bad })}</span>}
           </div>
           <div className="bg-white border border-line rounded-[16px] overflow-x-auto max-h-[560px]">
-            <table className="w-full min-w-[900px] border-collapse text-[14px]">
+            <table className="w-full min-w-[640px] border-collapse text-[14px]">
               <thead className="sticky top-0"><tr className="bg-thead text-text2 text-left">
                 <th scope="col" className="px-4 py-[10px] font-semibold">{t("c_row")}</th>
                 <th scope="col" className="p-[10px] font-semibold">{t("c_mat")}</th>
-                {(["c_w", "c_l", "c_t", "c_q", "c_p"] as const).map((k) => <th key={k} scope="col" className="p-[10px] font-semibold text-right">{t(k)}</th>)}
-                <th scope="col" className="p-[10px] font-semibold">{t("c_city")}</th>
+                {(["c_w", "c_l", "c_q"] as const).map((k) => <th key={k} scope="col" className="p-[10px] font-semibold text-right">{t(k)}</th>)}
                 <th scope="col" className="px-4 py-[10px] font-semibold">{t("c_check")}</th>
               </tr></thead>
               <tbody>
@@ -152,10 +151,9 @@ function ImportFlow() {
                     <tr key={r.row} className={`border-t border-divider ${bad ? "bg-[#FFFBF3]" : ""}`}>
                       <td className="px-4 py-[10px] text-muted tnum">{r.row}</td>
                       <td className={`p-[10px] font-semibold ${r.errors.material ? "bg-accent-soft text-accent-on" : ""}`}>{String(r.data.material ?? "—") || "—"}</td>
-                      {(["width_mm", "length_mm", "thickness_mm", "qty", "price_kzt"] as const).map((f) => (
-                        <td key={f} className={cls(f)}>{f === "price_kzt" && !r.errors[f] && r.data[f] ? fmtNum(Number(r.data[f])) : num(r.data[f])}</td>
+                      {(["width_mm", "length_mm", "qty"] as const).map((f) => (
+                        <td key={f} className={cls(f)}>{num(r.data[f])}</td>
                       ))}
-                      <td className={`p-[10px] ${r.errors.city ? "bg-accent-soft text-accent-on" : ""}`}>{String(r.data.city ?? "—") || "—"}</td>
                       <td className="px-4 py-[10px]">
                         <span className={`badge !text-[13px] !px-[10px] !py-1 ${bad ? "bg-accent-soft text-accent-on" : "bg-success-soft text-success-on"}`}>
                           {first ? `${t(`fields.${first[0]}` as "fields.material")} — ${cellT(first[1] as "required")}` : t("ok")}

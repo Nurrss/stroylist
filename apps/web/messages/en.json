@@ -85,7 +85,7 @@
     "c_items": "{n} products in request",
     "c_sellers": "from {m} sellers",
     "remove": "Remove filter",
-    "empty": "Nothing found. Try another city."
+    "empty": "Nothing found. Try changing the filters."
   },
   "Main": {
     "nav_catalog": "Catalog",
@@ -492,10 +492,7 @@
       "Material",
       "Width, mm",
       "Length, mm",
-      "Thickness, mm",
       "Qty, pcs",
-      "Price/pc, ₸",
-      "City",
       "Notes"
     ],
     "template": "Download template .xlsx",
@@ -558,7 +555,7 @@
     "buyer": "Buyer",
     "comment": "Buyer’s comment",
     "c_mat": "Material",
-    "c_size": "W × L × T, mm",
+    "c_size": "W × L, mm",
     "c_need": "Needed / in stock",
     "c_price": "Price/pc",
     "c_sum": "Amount",

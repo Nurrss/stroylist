@@ -334,7 +334,7 @@ async def complaints(
             status=c.status,
             created_at=c.created_at,
             product_id=p.id,
-            product=f"{p.material} {p.width_mm:g}×{p.length_mm:g}×{p.thickness_mm:g}",
+            product=f"{p.material} {p.width_mm:g}×{p.length_mm:g}",
             product_hidden=p.is_hidden,
             seller_id=s.id,
             seller_name=s.name,

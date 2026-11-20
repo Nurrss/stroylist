@@ -29,7 +29,7 @@ async def totals(db: AsyncSession, request_ids: list[uuid.UUID]) -> dict[uuid.UU
             select(
                 RequestItem.request_id,
                 func.count(),
-                func.coalesce(func.sum(RequestItem.price_kzt * RequestItem.qty_requested), 0),
+                func.coalesce(func.sum(RequestItem.qty_requested), 0),
             )
             .where(RequestItem.request_id.in_(request_ids))
             .group_by(RequestItem.request_id)
@@ -61,7 +61,7 @@ async def list_requests(db: AsyncSession, *, as_role: str, user: User, status: s
             updated_at=r.updated_at,
             counterpart=party(u),
             items_count=tot.get(r.id, (0, 0))[0],
-            total_kzt=tot.get(r.id, (0, 0))[1],
+            total_qty=tot.get(r.id, (0, 0))[1],
             comment=r.comment,
         )
         for r, u in rows
@@ -97,12 +97,8 @@ async def detail(db: AsyncSession, r: Request, *, as_role: str) -> RequestDetail
             material=i.material,
             width_mm=i.width_mm,
             length_mm=i.length_mm,
-            thickness_mm=i.thickness_mm,
-            price_kzt=i.price_kzt,
-            city=i.city,
             qty_requested=i.qty_requested,
             stock=(stock.get(i.product_id, 0) if i.product_id else 0) if as_role == "seller" else None,
-            sum_kzt=i.price_kzt * i.qty_requested,
             **{f: getattr(i, f) for f in EDGE_FIELDS},
         )
         for i in items
@@ -115,7 +111,7 @@ async def detail(db: AsyncSession, r: Request, *, as_role: str) -> RequestDetail
         updated_at=r.updated_at,
         counterpart=party(other),
         items_count=len(out_items),
-        total_kzt=sum(i.sum_kzt for i in out_items),
+        total_qty=sum(i.qty_requested for i in out_items),
         comment=r.comment,
         items=out_items,
     )
