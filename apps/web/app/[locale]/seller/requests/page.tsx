@@ -101,8 +101,8 @@ function Requests() {
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-3 items-center bg-thead rounded-[12px] px-4 py-[14px]">
                   <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong></span>
-                  <a href={`tel:${d.counterpart.phone}`} className="flex items-center h-10 px-[14px] rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(d.counterpart.phone)}</a>
-                  <a href={d.counterpart.whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center gap-[6px] h-10 px-[14px] rounded-[10px] bg-success-soft !text-success-on text-[14px] font-bold"><MessageCircle size={18} aria-hidden />WhatsApp</a>
+                  <a href={`tel:${d.counterpart.phone}`} className="flex items-center h-10 px-[14px] rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(d.counterpart.phone ?? "")}</a>
+                  <a href={d.counterpart.whatsapp ?? undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-[6px] h-10 px-[14px] rounded-[10px] bg-success-soft !text-success-on text-[14px] font-bold"><MessageCircle size={18} aria-hidden />WhatsApp</a>
                 </div>
                 {d.comment && (
                   <div className="flex flex-col gap-1 border-l-[3px] border-accent py-[2px] pl-3">

@@ -17,7 +17,10 @@ TRANSITIONS = {
 }
 
 
-def party(u: User) -> Party:
+def party(u: User, *, contacts: bool = True) -> Party:
+    """Buyers never get the seller's phone / WhatsApp; sellers do get the buyer's."""
+    if not contacts:
+        return Party(id=u.id, name=u.name, city=u.city)
     return Party(id=u.id, name=u.name, city=u.city, phone=u.phone, whatsapp=f"https://wa.me/{u.phone.lstrip('+')}")
 
 
@@ -59,7 +62,7 @@ async def list_requests(db: AsyncSession, *, as_role: str, user: User, status: s
             status=r.status,
             created_at=r.created_at,
             updated_at=r.updated_at,
-            counterpart=party(u),
+            counterpart=party(u, contacts=as_role == "seller"),
             items_count=tot.get(r.id, (0, 0))[0],
             total_qty=tot.get(r.id, (0, 0))[1],
             comment=r.comment,
@@ -109,7 +112,7 @@ async def detail(db: AsyncSession, r: Request, *, as_role: str) -> RequestDetail
         status=r.status,
         created_at=r.created_at,
         updated_at=r.updated_at,
-        counterpart=party(other),
+        counterpart=party(other, contacts=as_role == "seller"),
         items_count=len(out_items),
         total_qty=sum(i.qty_requested for i in out_items),
         comment=r.comment,

@@ -44,38 +44,11 @@ async def test_expired_seller_hidden_and_hidden_products(seller, seller2, buyer)
     assert (await seller.get("/api/users/me")).json()["access_active"] is False
 
 
-async def test_phone_reveal_and_limit(seller, buyer):
+async def test_no_seller_contacts_for_buyer(seller, buyer):
     pid = await add_product(seller)
-    r = await buyer.post(f"/api/catalog/products/{pid}/phone")
-    assert r.status_code == 200
-    assert r.json()["phone"] == seller.me["phone"]
-    assert r.json()["whatsapp"] == "https://wa.me/" + seller.me["phone"][1:]
-    # same seller again doesn't spend the limit
-    assert (await buyer.post(f"/api/catalog/products/{pid}/phone")).json()["remaining"] == 49
-    async with engine.begin() as conn:
-        await conn.execute(
-            text(
-                "INSERT INTO phone_reveals (user_id, product_id, created_at) "
-                "SELECT :u, :p, now() FROM generate_series(1, 49)"
-            ),
-            {"u": buyer.me["id"], "p": pid},
-        )
-    pid2 = await add_product(seller)  # same seller → still allowed
-    assert (await buyer.post(f"/api/catalog/products/{pid2}/phone")).status_code == 200
-    async with engine.begin() as conn:
-        await conn.execute(text("UPDATE users SET phone = '+77019999999' WHERE id = :id"), {"id": seller.me["id"]})
-        await conn.execute(text("DELETE FROM phone_reveals WHERE id IN (SELECT id FROM phone_reveals LIMIT 1)"))
-        await conn.execute(
-            text("INSERT INTO phone_reveals (user_id, product_id, created_at) VALUES (:u, :p, now())"),
-            {"u": buyer.me["id"], "p": pid},
-        )
-    from tests.conftest import make_client, register
-
-    async with make_client() as s3:
-        s3.me = await register(s3, "seller")
-        pid3 = await add_product(s3)
-    r = await buyer.post(f"/api/catalog/products/{pid3}/phone")
-    assert r.status_code == 429 and r.json()["detail"]["code"] == "phone_limit"
+    # the "show phone" endpoint is gone; catalog items carry no phone either
+    assert (await buyer.post(f"/api/catalog/products/{pid}/phone")).status_code in (404, 405)
+    assert seller.me["phone"] not in (await buyer.get("/api/catalog")).text
 
 
 async def test_complaint(seller, buyer):
@@ -92,7 +65,6 @@ async def test_access_after_trial_denied(seller, buyer):
     await expire(buyer.me["id"])
     assert (await buyer.get("/api/catalog")).status_code == 403
     assert (await buyer.get("/api/catalog")).json()["detail"]["code"] == "access_expired"
-    assert (await buyer.post(f"/api/catalog/products/{pid}/phone")).status_code == 403
     assert (await buyer.get("/api/buyer/cart")).status_code == 403
     assert (await buyer.post("/api/buyer/cart/submit", json={})).status_code == 403
     assert (await buyer.get("/api/buyer/requests")).status_code == 403

@@ -1,67 +1,11 @@
 "use client";
 
-import { Flag, MessageCircle, Phone } from "lucide-react";
+import { Flag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useErrorText } from "@/components/ui/States";
 import { api } from "@/lib/api/client";
-import { formatPhone } from "@/lib/format";
-
-interface Revealed { phone: string; whatsapp: string; remaining: number }
-const cache = new Map<string, Revealed>();
-
-/** Phone number is fetched from the server only on click (daily limit is enforced there). */
-export function useReveal(productId: string) {
-  const [data, setData] = useState<Revealed | undefined>(cache.get(productId));
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  async function reveal(): Promise<Revealed | null> {
-    if (data) return data;
-    setBusy(true); setError(null);
-    try {
-      const r = await api<Revealed>(`/api/catalog/products/${productId}/phone`, { method: "POST" });
-      cache.set(productId, r);
-      setData(r);
-      return r;
-    } catch (e) { setError(e); return null; } finally { setBusy(false); }
-  }
-  return { data, error, busy, reveal };
-}
-
-export function ContactButtons({ productId, compact = false }: { productId: string; compact?: boolean }) {
-  const t = useTranslations("Buyer");
-  const k = useTranslations("Catalog");
-  const errText = useErrorText();
-  const { data, error, busy, reveal } = useReveal(productId);
-
-  async function whatsapp() {
-    // open the window synchronously so popup blockers don't eat it
-    const w = window.open("about:blank", "_blank");
-    const r = await reveal();
-    if (r && w) { w.opener = null; w.location.href = r.whatsapp; } else w?.close();
-  }
-
-  return (
-    <span className={`inline-flex gap-2 items-center justify-end ${compact ? "flex-wrap" : "flex-nowrap"}`}>
-      <button type="button" onClick={() => void whatsapp()} aria-label="WhatsApp" disabled={busy}
-        className={`inline-flex items-center justify-center gap-[6px] h-10 rounded-[10px] bg-success-soft text-success-on font-bold text-[14px] whitespace-nowrap border-0 ${compact ? "w-10" : "px-3"}`}>
-        <MessageCircle size={18} aria-hidden />{!compact && "WhatsApp"}
-      </button>
-      {data ? (
-        <a href={`tel:${data.phone}`} className={`inline-flex items-center gap-[6px] h-10 px-3 rounded-[10px] font-bold text-[14px] whitespace-nowrap tnum ${compact ? "bg-primary !text-white" : "bg-primary-soft !text-primary-onsoft"}`}>
-          {compact && <Phone size={16} aria-hidden />}{compact ? k("call") : formatPhone(data.phone)}
-        </a>
-      ) : (
-        <button type="button" onClick={() => void reveal()} disabled={busy}
-          className={`text-[14px] font-semibold h-10 px-[14px] rounded-[10px] whitespace-nowrap ${compact ? "bg-primary text-white border-0 inline-flex items-center gap-[6px]" : "border border-primary bg-white text-primary"}`}>
-          {compact && <Phone size={16} aria-hidden />}{compact ? k("call") : t("show_phone")}
-        </button>
-      )}
-      {!!error && <span role="alert" className={`text-right text-[12px] text-[#B42318] ${compact ? "basis-full" : "max-w-[160px] whitespace-normal"}`}>{errText(error)}</span>}
-    </span>
-  );
-}
 
 export function ComplaintButton({ productId, title }: { productId: string; title: string }) {
   const k = useTranslations("Catalog");

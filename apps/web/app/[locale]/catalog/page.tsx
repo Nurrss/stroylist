@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BuyerShell } from "@/components/buyer/BuyerShell";
-import { ComplaintButton, ContactButtons } from "@/components/buyer/ContactButtons";
+import { ComplaintButton } from "@/components/buyer/ContactButtons";
 import { useCart } from "@/components/buyer/useCart";
 import { EdgeList } from "@/components/common/EdgeList";
 import { ErrorBox, Spinner } from "@/components/ui/States";
@@ -125,7 +125,6 @@ function Row({ r, onToggle, pending }: { r: CatalogItem; onToggle: () => void; p
       <td className="p-3 text-right tnum whitespace-nowrap">{r.qty} {t("pcs")}</td>
       <td className="p-3"><EdgeList e={r} /></td>
       <td className="p-3"><span className="flex flex-col gap-[2px]"><span className="font-semibold whitespace-nowrap">{r.seller.name}</span><span className="text-[13px] text-muted">{updated}</span></span></td>
-      <td className="py-2 px-3 text-right"><ContactButtons productId={r.id} /></td>
       <td className="py-2 px-4 text-right whitespace-nowrap">
         <span className="inline-flex items-center gap-1">
           <ComplaintButton productId={r.id} title={`${r.material} ${fmtWL(r.width_mm, r.length_mm, locale)} · ${r.seller.name}`} />
@@ -154,10 +153,7 @@ function Card({ r, onToggle, pending }: { r: CatalogItem; onToggle: () => void; 
         <span className="flex flex-col gap-[2px]"><span className="text-[12px] text-muted">{k("q")}</span><span className="text-[14px] font-semibold">{r.qty} {t("pcs")}</span></span>
         <span className="flex flex-col gap-[2px]"><span className="text-[12px] text-muted">{t("edge")}</span><EdgeList e={r} /></span>
       </div>
-      <div className="flex items-center gap-[10px] flex-wrap">
-        <span className="flex-1 min-w-[120px] text-[13px] text-muted">{r.seller.name}</span>
-        <ContactButtons productId={r.id} compact />
-      </div>
+      <span className="text-[13px] text-muted">{r.seller.name}</span>
       <div className="flex items-center gap-2">
         <ComplaintButton productId={r.id} title={`${r.material} · ${r.seller.name}`} />
         <button type="button" aria-pressed={r.in_cart} disabled={pending} onClick={onToggle}
@@ -225,7 +221,7 @@ function Catalog() {
         {isLoading ? <Spinner /> : (
           <>
             <div className={`hidden md:block bg-white border border-line rounded-[16px] overflow-x-auto transition-opacity ${isFetching ? "opacity-70" : ""}`}>
-              <table className="w-full min-w-[860px] border-collapse text-[15px]">
+              <table className="w-full min-w-[720px] border-collapse text-[15px]">
                 <thead>
                   <tr className="bg-thead text-text2 text-left text-[14px]">
                     <th scope="col" className="px-4 py-3 font-semibold">{t("material")}</th>
@@ -233,7 +229,6 @@ function Catalog() {
                     <th scope="col" className="p-3 font-semibold text-right">{t("qty")}</th>
                     <th scope="col" className="p-3 font-semibold">{t("edge")}</th>
                     <th scope="col" className="p-3 font-semibold">{t("seller")}</th>
-                    <th scope="col" className="p-3 font-semibold text-right">{t("contact")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold text-right">{t("req_col")}</th>
                   </tr>
                 </thead>

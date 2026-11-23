@@ -21,7 +21,7 @@ def fmt_dt(dt: datetime) -> str:
 
 
 def _party(p) -> str:
-    return f"{p['name']}, {p['phone']}"
+    return f"{p['name']}, {p['phone']}" if p.get("phone") else p["name"]
 
 
 def _cols(t: dict) -> list[str]:
@@ -132,16 +132,18 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
     ws = wb.active
     ws.title = t["list"][:31]
     other = t["seller"] if viewer_role == "buyer" else t["buyer"]
+    # the buyer doesn't see sellers' phones, so the phone column is seller-only
+    show_phone = viewer_role == "seller"
     write_table(
         ws,
         1,
-        ["№", t["date"], other, t["phone"], t["status"], t["items"], t["qty"], t["comment"]],
+        ["№", t["date"], other, *([t["phone"]] if show_phone else []), t["status"], t["items"], t["qty"], t["comment"]],
         [
             [
                 r["number"],
                 fmt_dt(r["created_at"]),
                 r["counterpart"]["name"],
-                r["counterpart"]["phone"],
+                *([r["counterpart"]["phone"]] if show_phone else []),
                 t["statuses"].get(r["status"], r["status"]),
                 len(r["items"]),
                 sum(i["qty"] for i in r["items"]),
@@ -152,8 +154,9 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
     )
     last = len(reqs) + 2
     ws.cell(row=last, column=1, value=t["total"]).font = BOLD
-    ws.cell(row=last, column=6, value=sum(len(r["items"]) for r in reqs)).font = BOLD
-    ws.cell(row=last, column=7, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
+    off = 0 if show_phone else -1
+    ws.cell(row=last, column=6 + off, value=sum(len(r["items"]) for r in reqs)).font = BOLD
+    ws.cell(row=last, column=7 + off, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
     autosize(ws)
     ws2 = wb.create_sheet(t["all_items"][:31])
     write_table(

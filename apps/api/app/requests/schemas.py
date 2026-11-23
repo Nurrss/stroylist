@@ -70,8 +70,8 @@ class Party(BaseModel):
     id: uuid.UUID
     name: str
     city: str
-    phone: str
-    whatsapp: str
+    phone: str | None = None  # only shown to the seller (buyer's contacts)
+    whatsapp: str | None = None
 
 
 class RequestBrief(BaseModel):

@@ -7,6 +7,10 @@ from app.core.db import engine
 from tests.conftest import add_product
 
 
+def _cells(content: bytes) -> str:
+    return str([[c.value for c in row] for ws in load_workbook(io.BytesIO(content)) for row in ws.iter_rows()])
+
+
 async def _setup(seller, seller2, buyer):
     a1 = await add_product(seller)
     a2 = await add_product(seller, material="ЛДСП Eichesil", width_mm="638", length_mm="638", qty="17")
@@ -37,6 +41,10 @@ async def test_cart_and_submit_multi_seller(seller, seller2, buyer):
     assert (await buyer.get("/api/buyer/cart")).json()["count"] == 0
     mine = (await buyer.get("/api/buyer/requests")).json()
     assert len(mine["items"]) == 2 and mine["counts"]["new"] == 2
+    # buyer never sees the seller's phone / WhatsApp; the seller does see the buyer's
+    assert all(x["counterpart"]["phone"] is None and x["counterpart"]["whatsapp"] is None for x in mine["items"])
+    d = (await buyer.get(f"/api/buyer/requests/{mine['items'][0]['id']}")).json()
+    assert d["counterpart"]["phone"] is None
     inc = (await seller.get("/api/seller/requests")).json()
     assert len(inc["items"]) == 1 and inc["items"][0]["counterpart"]["phone"] == buyer.me["phone"]
     me = (await seller.get("/api/users/me")).json()
@@ -119,6 +127,9 @@ async def test_excel_exports(seller, seller2, buyer):
     assert ws.cell(row=header_idx + 1, column=1).font.bold
     r = await buyer.get(f"/api/buyer/requests/{req['id']}/export.xlsx")
     assert r.status_code == 200
+    assert seller.me["phone"] not in _cells(r.content)
+    r = await buyer.get("/api/buyer/cart/export.xlsx")
+    assert seller.me["phone"] not in _cells(r.content)
     r = await buyer.get("/api/buyer/requests/export.xlsx")
     wb = load_workbook(io.BytesIO(r.content))
     assert wb.worksheets[0].max_row == 4  # header + 2 requests + total
@@ -156,3 +167,14 @@ async def test_edges_flow(seller, seller2, buyer):
     header = next(v for v in values if v[0] == "Материал")
     assert header[:8] == ["Материал", "Ширина, мм", "Длина, мм", "Кол-во, шт", "L1", "L2", "W1", "W2"]
     assert not any("Цена" in str(c) or "Толщина" in str(c) for row in values for c in row if c)
+
+
+async def test_buyer_list_excel_has_no_seller_phone(seller, seller2, buyer):
+    await _setup(seller, seller2, buyer)
+    await buyer.post("/api/buyer/cart/submit", json={})
+    r = await buyer.get("/api/buyer/requests/export.xlsx")
+    cells = _cells(r.content)
+    assert seller.me["phone"] not in cells and seller2.me["phone"] not in cells and "Телефон" not in cells
+    # the seller's list still has the buyer's phone
+    r = await seller.get("/api/seller/requests/export.xlsx")
+    assert buyer.me["phone"] in _cells(r.content)

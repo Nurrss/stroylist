@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -9,7 +9,6 @@ from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.models import Complaint
-from app.core.config import settings
 from app.core.db import get_db, utcnow
 from app.core.deps import require_active_access
 from app.core.edges import EDGE_FIELDS
@@ -17,7 +16,7 @@ from app.core.errors import err
 from app.core.ratelimit import limiter
 from app.products.models import Product
 from app.requests.models import CartItem
-from app.users.models import PhoneReveal, User
+from app.users.models import User
 
 router = APIRouter(prefix="/api/catalog", tags=["catalog"])
 buyer = require_active_access("buyer")
@@ -169,51 +168,6 @@ async def catalog(
         pages=max(1, -(-total // PAGE_SIZE)),
         page_size=PAGE_SIZE,
         materials=[Facet(value=m, count=n) for m, n in mats],
-    )
-
-
-class PhoneOut(BaseModel):
-    phone: str
-    whatsapp: str
-    remaining: int
-
-
-@router.post("/products/{product_id}/phone", response_model=PhoneOut)
-@limiter.limit("60/minute")
-async def reveal_phone(
-    request: Request, product_id: uuid.UUID, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)
-):
-    row = (await db.execute(visible_products().add_columns(User.phone).where(Product.id == product_id))).first()
-    if row is None:
-        raise err(404, "product_not_found")
-    product, phone = row
-    since = utcnow() - timedelta(days=1)
-    # Lock the user row so parallel requests can't overshoot the daily limit
-    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
-    seller_seen = await db.scalar(
-        select(func.count())
-        .select_from(PhoneReveal)
-        .join(Product, Product.id == PhoneReveal.product_id)
-        .where(PhoneReveal.user_id == user.id, PhoneReveal.created_at > since, Product.seller_id == product.seller_id)
-    )
-    used = (
-        await db.scalar(
-            select(func.count())
-            .select_from(PhoneReveal)
-            .where(PhoneReveal.user_id == user.id, PhoneReveal.created_at > since)
-        )
-        or 0
-    )
-    if not seller_seen:
-        if used >= settings.phone_reveal_daily_limit:
-            raise err(429, "phone_limit", limit=settings.phone_reveal_daily_limit)
-        db.add(PhoneReveal(user_id=user.id, product_id=product.id))
-        used += 1
-    await db.commit()
-    return PhoneOut(
-        phone=phone,
-        whatsapp=f"https://wa.me/{phone.lstrip('+')}",
-        remaining=max(0, settings.phone_reveal_daily_limit - used),
     )
 
 

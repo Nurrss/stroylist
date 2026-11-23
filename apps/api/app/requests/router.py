@@ -125,7 +125,7 @@ async def export_cart(user: User = Depends(buyer), db: AsyncSession = Depends(ge
         s = await db.get(User, g.seller_id)
         groups.append(
             {
-                "seller": party(s).model_dump(),
+                "seller": party(s, contacts=False).model_dump(),
                 "items": [
                     {
                         "material": ln.material,

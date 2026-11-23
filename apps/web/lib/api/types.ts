@@ -102,8 +102,9 @@ export interface Party {
   id: string;
   name: string;
   city: string;
-  phone: string;
-  whatsapp: string;
+  /** only present for the seller (buyer's contacts); buyers never get sellers' phones */
+  phone?: string | null;
+  whatsapp?: string | null;
 }
 
 export interface RequestBrief {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Download, MessageCircle } from "lucide-react";
+import { CheckCircle2, Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -12,7 +12,7 @@ import { ErrorBox, Spinner } from "@/components/ui/States";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
 import { EdgeList } from "@/components/common/EdgeList";
-import { fmtDate, fmtWL, formatPhone } from "@/lib/format";
+import { fmtDate, fmtWL } from "@/lib/format";
 
 function Detail({ id }: { id: string }) {
   const t = useTranslations("BuyerRequest");
@@ -21,11 +21,7 @@ function Detail({ id }: { id: string }) {
   if (!data) return <Spinner />;
   return (
     <div className="flex flex-col gap-3 px-4 py-4 bg-thead">
-      <div className="flex flex-wrap gap-2 items-center">
-        <a href={`tel:${data.counterpart.phone}`} className="flex items-center h-9 px-3 rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(data.counterpart.phone)}</a>
-        <a href={data.counterpart.whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center gap-[6px] h-9 px-3 rounded-[10px] bg-success-soft !text-success-on text-[14px] font-bold"><MessageCircle size={16} aria-hidden />WhatsApp</a>
-        {data.comment && <span className="text-[14px] text-text2 whitespace-pre-wrap break-words">«{data.comment}»</span>}
-      </div>
+      {data.comment && <span className="text-[14px] text-text2 whitespace-pre-wrap break-words">«{data.comment}»</span>}
       <table className="w-full border-collapse text-[14px] bg-white rounded-[10px] overflow-hidden">
         <tbody>
           {data.items.map((it, i) => (

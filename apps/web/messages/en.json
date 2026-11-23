@@ -122,7 +122,7 @@
     "b2h": "Compare offers",
     "b2p": "Every offer in one list: size, quantity, price, seller.",
     "b3h": "Send a request",
-    "b3p": "Tick the products you need and send the seller a request. Phone and WhatsApp in one click.",
+    "b3p": "Tick the products you need and send the seller a request. The seller will contact you.",
     "f1h": "Just like Excel",
     "f1p": "A familiar grid: Tab between cells, paste rows from the clipboard, import and export .xlsx.",
     "f2h": "Filter by city",
@@ -157,7 +157,7 @@
     "buyer": "Buyer",
     "exp_h": "Your free trial has ended",
     "exp_seller": "Your products are hidden from the catalog. Subscribe and buyers will see them again.",
-    "exp_buyer": "The catalog and seller phones are unavailable. Subscribe to keep searching.",
+    "exp_buyer": "The catalog and requests are unavailable. Subscribe to continue searching.",
     "saved_seller": [
       "Your product table is saved",
       "Requests and contacts are saved",
@@ -213,7 +213,7 @@
     "b_items": [
       "Full catalog of every city",
       "Filters by city, material and size",
-      "Seller phones and WhatsApp",
+      "One-click requests to sellers",
       "Requests to sellers in a few clicks",
       "Export your requests to Excel"
     ],
