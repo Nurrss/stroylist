@@ -29,9 +29,9 @@ def _num(v) -> str:
     return f"{float(v):g}"
 
 
-def _name(i: dict, t: dict) -> str:
-    """'ЛДСП Bkwalnut 400×751 — 6 шт' for the one-line-per-request sheet."""
-    return f"{i['material']} {_num(i['width_mm'])}×{_num(i['length_mm'])} — {i['qty']} {t['pcs']}"
+def _name(i: dict) -> str:
+    """'ЛДСП Bkwalnut 400×751' for the one-line-per-request sheet."""
+    return f"{i['material']} {_num(i['width_mm'])}×{_num(i['length_mm'])}"
 
 
 def _cols(t: dict) -> list[str]:
@@ -159,7 +159,7 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
                 r["counterpart"]["name"],
                 *([r["counterpart"]["phone"]] if show_phone else []),
                 t["statuses"].get(r["status"], r["status"]),
-                "\n".join(_name(i, t) for i in r["items"]),
+                "\n".join(_name(i) for i in r["items"]),
                 len(r["items"]),
                 sum(i["qty"] for i in r["items"]),
                 r["comment"],

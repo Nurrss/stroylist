@@ -188,6 +188,6 @@ async def test_request_list_excel_has_product_names(seller, seller2, buyer):
     rows = [[c.value for c in row] for row in ws.iter_rows()]
     col = rows[0].index("Наименование товаров")
     names = "\n".join(str(v[col]) for v in rows[1:-1])
-    assert "ЛДСП Bkwalnut 400×751 — 6 шт" in names and "ЛДСП Cherry" in names
+    assert "ЛДСП Bkwalnut 400×751" in names and "шт" not in names and "ЛДСП Cherry" in names
     # totals still land under the right columns
     assert rows[-1][rows[0].index("Товаров")] == 3 and rows[-1][rows[0].index("Кол-во, шт")] == 12
