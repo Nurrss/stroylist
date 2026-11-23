@@ -178,3 +178,16 @@ async def test_buyer_list_excel_has_no_seller_phone(seller, seller2, buyer):
     # the seller's list still has the buyer's phone
     r = await seller.get("/api/seller/requests/export.xlsx")
     assert buyer.me["phone"] in _cells(r.content)
+
+
+async def test_request_list_excel_has_product_names(seller, seller2, buyer):
+    await _setup(seller, seller2, buyer)
+    await buyer.post("/api/buyer/cart/submit", json={})
+    r = await buyer.get("/api/buyer/requests/export.xlsx")
+    ws = load_workbook(io.BytesIO(r.content)).worksheets[0]
+    rows = [[c.value for c in row] for row in ws.iter_rows()]
+    col = rows[0].index("Наименование товаров")
+    names = "\n".join(str(v[col]) for v in rows[1:-1])
+    assert "ЛДСП Bkwalnut 400×751 — 6 шт" in names and "ЛДСП Cherry" in names
+    # totals still land under the right columns
+    assert rows[-1][rows[0].index("Товаров")] == 3 and rows[-1][rows[0].index("Кол-во, шт")] == 12

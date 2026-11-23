@@ -38,7 +38,7 @@ def autosize(ws: Worksheet, min_width: int = 8, max_width: int = 60) -> None:
         for cell in row:
             if cell.value is None:
                 continue
-            length = len(str(cell.value))
+            length = max(len(line) for line in str(cell.value).split("\n"))  # multi-line cells
             widths[cell.column] = max(widths.get(cell.column, 0), length)
     for col, w in widths.items():
         ws.column_dimensions[get_column_letter(col)].width = max(min_width, min(max_width, w + 2))

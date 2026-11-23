@@ -2,7 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Alignment, Font
 
 from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
 from app.excel.i18n import REQUEST_TEXT, loc
@@ -11,6 +11,7 @@ from app.excel.writer import autosize, to_bytes, write_table
 ALMATY = ZoneInfo("Asia/Almaty")
 BOLD = Font(bold=True)
 TITLE = Font(bold=True, size=14)
+WRAP = Alignment(wrap_text=True, vertical="top")
 
 # Same layout for buyer and seller: material, width, length, qty + edge banding (кромка) L1/L2/W1/W2.
 QTY_COL = 4
@@ -22,6 +23,15 @@ def fmt_dt(dt: datetime) -> str:
 
 def _party(p) -> str:
     return f"{p['name']}, {p['phone']}" if p.get("phone") else p["name"]
+
+
+def _num(v) -> str:
+    return f"{float(v):g}"
+
+
+def _name(i: dict, t: dict) -> str:
+    """'ЛДСП Bkwalnut 400×751 — 6 шт' for the one-line-per-request sheet."""
+    return f"{i['material']} {_num(i['width_mm'])}×{_num(i['length_mm'])} — {i['qty']} {t['pcs']}"
 
 
 def _cols(t: dict) -> list[str]:
@@ -134,10 +144,14 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
     other = t["seller"] if viewer_role == "buyer" else t["buyer"]
     # the buyer doesn't see sellers' phones, so the phone column is seller-only
     show_phone = viewer_role == "seller"
+    header = ["№", t["date"], other, *([t["phone"]] if show_phone else [])]
+    header += [t["status"], t["names"], t["items"], t["qty"], t["comment"]]
+    items_col = header.index(t["items"]) + 1
+    names_col = items_col - 1
     write_table(
         ws,
         1,
-        ["№", t["date"], other, *([t["phone"]] if show_phone else []), t["status"], t["items"], t["qty"], t["comment"]],
+        header,
         [
             [
                 r["number"],
@@ -145,6 +159,7 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
                 r["counterpart"]["name"],
                 *([r["counterpart"]["phone"]] if show_phone else []),
                 t["statuses"].get(r["status"], r["status"]),
+                "\n".join(_name(i, t) for i in r["items"]),
                 len(r["items"]),
                 sum(i["qty"] for i in r["items"]),
                 r["comment"],
@@ -152,11 +167,12 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
             for r in reqs
         ],
     )
+    for row in ws.iter_rows(min_row=2, min_col=names_col, max_col=names_col):
+        row[0].alignment = WRAP
     last = len(reqs) + 2
     ws.cell(row=last, column=1, value=t["total"]).font = BOLD
-    off = 0 if show_phone else -1
-    ws.cell(row=last, column=6 + off, value=sum(len(r["items"]) for r in reqs)).font = BOLD
-    ws.cell(row=last, column=7 + off, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
+    ws.cell(row=last, column=items_col, value=sum(len(r["items"]) for r in reqs)).font = BOLD
+    ws.cell(row=last, column=items_col + 1, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
     autosize(ws)
     ws2 = wb.create_sheet(t["all_items"][:31])
     write_table(
