@@ -145,9 +145,9 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
     # the buyer doesn't see sellers' phones, so the phone column is seller-only
     show_phone = viewer_role == "seller"
     header = ["№", t["date"], other, *([t["phone"]] if show_phone else [])]
-    header += [t["status"], t["names"], t["items"], t["qty"], t["comment"]]
-    items_col = header.index(t["items"]) + 1
-    names_col = items_col - 1
+    header += [t["status"], t["names"], t["qty"], t["comment"]]
+    names_col = header.index(t["names"]) + 1
+    qty_col = names_col + 1
     write_table(
         ws,
         1,
@@ -160,7 +160,6 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
                 *([r["counterpart"]["phone"]] if show_phone else []),
                 t["statuses"].get(r["status"], r["status"]),
                 "\n".join(_name(i) for i in r["items"]),
-                len(r["items"]),
                 sum(i["qty"] for i in r["items"]),
                 r["comment"],
             ]
@@ -171,8 +170,7 @@ def request_list(locale: str, reqs: list[dict], *, viewer_role: str) -> bytes:
         row[0].alignment = WRAP
     last = len(reqs) + 2
     ws.cell(row=last, column=1, value=t["total"]).font = BOLD
-    ws.cell(row=last, column=items_col, value=sum(len(r["items"]) for r in reqs)).font = BOLD
-    ws.cell(row=last, column=items_col + 1, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
+    ws.cell(row=last, column=qty_col, value=sum(i["qty"] for r in reqs for i in r["items"])).font = BOLD
     autosize(ws)
     ws2 = wb.create_sheet(t["all_items"][:31])
     write_table(
