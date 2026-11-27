@@ -27,7 +27,7 @@ async def test_register_code_trial(client):
     assert r.status_code == 200
     me = r.json()
     assert me["role"] == "seller" and me["access_active"] and me["is_trial"] and me["days_left"] == 3
-    assert me["price_kzt"] == 9999
+    assert me["price_kzt"] == 99990
     # phone is unique: second registration fails
     async with make_client() as c2:
         r = await c2.post(

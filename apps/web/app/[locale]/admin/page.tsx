@@ -157,8 +157,8 @@ function PaymentsTab() {
       </div>
       <Kpis items={[
         { label: t("k_rev", { m: monthName }), value: fmtKzt(k.revenue ?? 0), sub: t("k_rev_sub", { n: k.paid_count ?? 0 }) },
-        { label: t("k_sellers"), value: fmtKzt(k.seller_revenue ?? 0), sub: `${k.seller_count ?? 0} × ${fmtKzt(cfg?.price_seller ?? 9999)}` },
-        { label: t("k_buyers"), value: fmtKzt(k.buyer_revenue ?? 0), sub: `${k.buyer_count ?? 0} × ${fmtKzt(cfg?.price_buyer ?? 4999)}` },
+        { label: t("k_sellers"), value: fmtKzt(k.seller_revenue ?? 0), sub: `${k.seller_count ?? 0} × ${fmtKzt(cfg?.price_seller ?? 99990)}` },
+        { label: t("k_buyers"), value: fmtKzt(k.buyer_revenue ?? 0), sub: `${k.buyer_count ?? 0} × ${fmtKzt(cfg?.price_buyer ?? 19990)}` },
         { label: t("k_refunds"), value: fmtNum(k.refund_count ?? 0), sub: fmtKzt(k.refunds ?? 0) },
       ]} />
       <ErrorBox error={error} />

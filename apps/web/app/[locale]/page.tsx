@@ -23,8 +23,8 @@ export default function MainPage() {
   const city = useCityName();
   const { data: cfg } = useConfig();
   const { data: me } = useMe();
-  const ps = cfg?.price_seller ?? 9999;
-  const pb = cfg?.price_buyer ?? 4999;
+  const ps = cfg?.price_seller ?? 99990;
+  const pb = cfg?.price_buyer ?? 19990;
   const start = (role: "seller" | "buyer") => (me ? homeFor(me) : `/register?role=${role}`);
 
   const roles = [

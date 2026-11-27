@@ -25,8 +25,8 @@ async def test_payment_flow_idempotent(buyer):
     assert r.status_code == 200
     pid = r.json()["payment_id"]
     p = (await buyer.get(f"/api/payments/{pid}")).json()
-    assert p["amount_kzt"] == 4999 and p["plan"] == "buyer" and p["status"] == "pending"
-    payload = {"payment_id": p["provider_payment_id"], "status": "paid", "amount": 4999}
+    assert p["amount_kzt"] == 19990 and p["plan"] == "buyer" and p["status"] == "pending"
+    payload = {"payment_id": p["provider_payment_id"], "status": "paid", "amount": 19990}
     # wrong signature is rejected
     bad = await _webhook(buyer, payload, sign=False)
     assert bad.status_code == 400
@@ -63,7 +63,7 @@ async def test_renewal_adds_to_existing(seller):
     for _ in range(2):
         pid = (await seller.post("/api/payments")).json()["payment_id"]
         p = (await seller.get(f"/api/payments/{pid}")).json()
-        assert p["amount_kzt"] == 9999
+        assert p["amount_kzt"] == 99990
         r = await seller.post(f"/api/payments/mock/{p['provider_payment_id']}/simulate", json={"result": "paid"})
         assert r.status_code == 200
     assert (await seller.get("/api/users/me")).json()["days_left"] == 60

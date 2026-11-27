@@ -79,7 +79,7 @@ cd apps/web && npm run lint && npm run typecheck && npm run build
 | `ALLOWED_ORIGINS` | `["http://localhost:3000"]` | JSON-список; проверка `Origin` (CSRF) |
 | `PUBLIC_BASE_URL` | `http://localhost:3000` | для ссылок возврата из оплаты |
 | `TRUST_PROXY_HEADERS` | `false` | `true` за Caddy (IP клиента для лимитов) |
-| `PRICE_SELLER` / `PRICE_BUYER` | 9999 / 4999 | цены, ₸ |
+| `PRICE_SELLER` / `PRICE_BUYER` | 99990 / 19990 | цены, ₸ |
 | `TRIAL_DAYS` / `PERIOD_DAYS` | 3 / 30 | пробный период и срок подписки |
 | `SMS_PROVIDER` | `console` | реальный провайдер подключим позже |
 | `PAYMENT_PROVIDER` | `mock` | реальный (Tip Top Pay / Halyk / Freedom) — после выбора заказчиком |

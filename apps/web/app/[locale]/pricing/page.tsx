@@ -16,8 +16,8 @@ export default function PricingPage() {
   const sp = useSearchParams();
   const initial = (me?.role === "buyer" || sp.get("role") === "buyer") ? "buyer" : "seller";
   const [role, setRole] = useState<"seller" | "buyer">(initial);
-  const price = role === "seller" ? cfg?.price_seller ?? 9999 : cfg?.price_buyer ?? 4999;
-  const other = role === "seller" ? cfg?.price_buyer ?? 4999 : cfg?.price_seller ?? 9999;
+  const price = role === "seller" ? cfg?.price_seller ?? 99990 : cfg?.price_buyer ?? 19990;
+  const other = role === "seller" ? cfg?.price_buyer ?? 19990 : cfg?.price_seller ?? 99990;
   const items = t.raw(role === "seller" ? "s_items" : "b_items") as string[];
   const tl = t.raw("tl") as [string, string, string][];
   const faq = t.raw("faq") as { q: string; a: string }[];

@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = ["http://localhost:3000"]
     public_base_url: str = "http://localhost:3000"
 
-    price_seller: int = 9999
-    price_buyer: int = 4999
+    price_seller: int = 99990
+    price_buyer: int = 19990
     trial_days: int = 3
     period_days: int = 30
 

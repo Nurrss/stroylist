@@ -14,9 +14,9 @@
     "reg_h": "Create your account",
     "reg_p": "Choose a role — it sets your features and plan.",
     "role_q": "Who are you?",
-    "seller": "I sell",
+    "seller": "LDSP center",
     "seller_d": "I list materials in a table",
-    "buyer": "I buy",
+    "buyer": "Furniture maker",
     "buyer_d": "I search materials by city",
     "per_month": "₸/mo after the trial",
     "trial_h": "The free version works for 3 days",
@@ -237,8 +237,8 @@
       ]
     ],
     "other": "Other role",
-    "other_seller": "Seller plan — 9 999 ₸/mo →",
-    "other_buyer": "Buyer plan — 4 999 ₸/mo →",
+    "other_seller": "Seller plan — 99 990 ₸/mo →",
+    "other_buyer": "Buyer plan — 19 990 ₸/mo →",
     "faq_h": "FAQ",
     "faq": [
       {

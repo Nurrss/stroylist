@@ -65,7 +65,7 @@ function RegisterForm({ onSent }: { onSent: (phone: string) => void }) {
     resolver: zodResolver(schema),
     defaultValues: { name: "", city: "Алматы", phone: "", email: "", password: "", consent: false },
   });
-  const price = role === "seller" ? cfg?.price_seller ?? 9999 : cfg?.price_buyer ?? 4999;
+  const price = role === "seller" ? cfg?.price_seller ?? 99990 : cfg?.price_buyer ?? 19990;
   const trialEnd = new Date(Date.now() + (cfg?.trial_days ?? 3) * 86400_000).toISOString();
   const cities = cfg?.cities ?? ["Алматы", "Астана", "Шымкент", "Караганда", "Актобе", "Атырау"];
 
@@ -86,8 +86,8 @@ function RegisterForm({ onSent }: { onSent: (phone: string) => void }) {
   const msg = (k: keyof Form) => { const m = errors[k]?.message; return m ? (e.has(m) ? e(m) : errText(null)) : undefined; };
 
   const roles = [
-    { key: "seller" as const, title: t("seller"), desc: t("seller_d"), price: cfg?.price_seller ?? 9999, Icon: Table2 },
-    { key: "buyer" as const, title: t("buyer"), desc: t("buyer_d"), price: cfg?.price_buyer ?? 4999, Icon: Search },
+    { key: "seller" as const, title: t("seller"), desc: t("seller_d"), price: cfg?.price_seller ?? 99990, Icon: Table2 },
+    { key: "buyer" as const, title: t("buyer"), desc: t("buyer_d"), price: cfg?.price_buyer ?? 19990, Icon: Search },
   ];
 
   return (
