@@ -12,7 +12,7 @@ import { EdgeList } from "@/components/common/EdgeList";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
-import { fmtDate, fmtDateTime, fmtWL, formatPhone } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtItemSize, formatPhone, isOrderItem } from "@/lib/format";
 
 const FILTERS: (ReqStatus | "all")[] = ["all", "new", "in_progress", "done"];
 
@@ -20,6 +20,7 @@ function Requests() {
   const t = useTranslations("SellerRequests");
   const c = useTranslations("common");
   const b = useTranslations("BuyerRequest");
+  const o = useTranslations("Order");
   const locale = useLocale();
   const qc = useQueryClient();
   const sp = useSearchParams();
@@ -52,6 +53,8 @@ function Requests() {
   });
 
   const d = detail.data;
+  // a Мебельщик's cutting list: Длина × Ширина, quantity only (nothing to compare with the stock)
+  const order = !!d && d.items.length > 0 && d.items.every(isOrderItem);
   const acts: [string, ReqStatus, boolean][] = !d ? [] : d.status === "new" ? [[t("accept"), "in_progress", true], [t("reject"), "rejected", false]]
     : d.status === "in_progress" ? [[t("complete"), "done", true], [t("reject"), "rejected", false]] : [[t("reopen"), "in_progress", false]];
 
@@ -113,17 +116,25 @@ function Requests() {
                 <div className="overflow-x-auto border border-line rounded-[12px]">
                   <table className="w-full min-w-[560px] border-collapse text-[14px]">
                     <thead><tr className="bg-thead text-text2 text-left">
-                      <th scope="col" className="px-[14px] py-[10px] font-semibold">{t("c_mat")}</th>
-                      <th scope="col" className="p-[10px] font-semibold text-right">{t("c_size")}</th>
-                      <th scope="col" className="p-[10px] font-semibold text-right">{t("c_need")}</th>
+                      <th scope="col" className="px-[14px] py-[10px] font-semibold">{order ? "№" : t("c_mat")}</th>
+                      <th scope="col" className="p-[10px] font-semibold text-right">{order ? o("c_size") : t("c_size")}</th>
+                      <th scope="col" className="p-[10px] font-semibold text-right">{order ? o("c_qty_only") : t("c_need")}</th>
                       <th scope="col" className="p-[10px] font-semibold">{t("c_edge")}</th>
                     </tr></thead>
                     <tbody>
                       {d.items.map((it, i) => (
                         <tr key={i} className="border-t border-divider">
-                          <td className="px-[14px] py-[10px] font-semibold">{it.material}{!it.product_id && <span className="block text-[12px] font-normal text-muted">{t("deleted")}</span>}</td>
-                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtWL(it.width_mm, it.length_mm, locale)}</td>
-                          <td className={`p-[10px] text-right tnum ${(it.stock ?? 0) < it.qty_requested ? "text-accent-on font-bold" : ""}`}>{it.qty_requested} / {it.stock ?? 0}</td>
+                          {isOrderItem(it) ? (
+                            <td className="px-[14px] py-[10px] font-semibold tnum">{i + 1}</td>
+                          ) : (
+                            <td className="px-[14px] py-[10px] font-semibold">{it.material}{!it.product_id && <span className="block text-[12px] font-normal text-muted">{t("deleted")}</span>}</td>
+                          )}
+                          <td className="p-[10px] text-right tnum whitespace-nowrap">{fmtItemSize(it, locale)}</td>
+                          {isOrderItem(it) ? (
+                            <td className="p-[10px] text-right tnum font-semibold">{it.qty_requested}</td>
+                          ) : (
+                            <td className={`p-[10px] text-right tnum ${(it.stock ?? 0) < it.qty_requested ? "text-accent-on font-bold" : ""}`}>{it.qty_requested} / {it.stock ?? 0}</td>
+                          )}
                           <td className="p-[10px]"><EdgeList e={it} /></td>
                         </tr>
                       ))}

@@ -15,12 +15,17 @@ from app.core.errors import err
 from app.excel import requests_xlsx
 from app.excel.writer import XLSX_MEDIA, xlsx_response_headers
 from app.products.models import Product
-from app.requests.models import EDGE_FIELDS, CartItem, Request, RequestItem
+from app.requests.models import EDGE_FIELDS, CartItem, OrderDraft, Request, RequestItem
 from app.requests.schemas import (
     CartGroup,
     CartLine,
     CartOut,
     CartQtyIn,
+    Center,
+    OrderDraftIn,
+    OrderDraftOut,
+    OrderLine,
+    OrderSubmitIn,
     RequestDetail,
     RequestList,
     Status,
@@ -197,6 +202,84 @@ async def submit(body: SubmitIn, user: User = Depends(buyer), db: AsyncSession =
         await db.refresh(r)
         out.append(await detail(db, r, as_role="buyer"))
     return SubmitOut(requests=out)
+
+
+# ---- Мебельщик's own cutting list: save → choose city and ЛДСП центр → send -----------------
+
+
+def _draft_out(d: OrderDraft | None) -> OrderDraftOut:
+    if d is None:
+        return OrderDraftOut(lines=[], comment="", updated_at=None)
+    return OrderDraftOut(lines=[OrderLine(**ln) for ln in d.lines], comment=d.comment, updated_at=d.updated_at)
+
+
+@buyer_router.get("/order", response_model=OrderDraftOut)
+async def get_order(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    return _draft_out(await db.get(OrderDraft, user.id))
+
+
+@buyer_router.put("/order", response_model=OrderDraftOut)
+async def save_order(body: OrderDraftIn, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    lines = [ln.model_dump(mode="json") for ln in body.lines]
+    stmt = insert(OrderDraft).values(buyer_id=user.id, lines=lines, comment=body.comment.strip(), updated_at=utcnow())
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[OrderDraft.buyer_id],
+        set_={"lines": stmt.excluded.lines, "comment": stmt.excluded.comment, "updated_at": stmt.excluded.updated_at},
+    )
+    await db.execute(stmt)
+    await db.commit()
+    return _draft_out(await db.get(OrderDraft, user.id, populate_existing=True))
+
+
+async def _active_centers(db: AsyncSession) -> list[User]:
+    sellers = (
+        await db.scalars(
+            select(User)
+            .where(User.role == "seller", User.is_blocked.is_(False), User.phone_verified_at.is_not(None))
+            .order_by(User.city, User.name)
+        )
+    ).all()
+    return [s for s in sellers if has_active_access(s)]
+
+
+@buyer_router.get("/centers", response_model=list[Center])
+async def centers(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    """ЛДСП центры (active sellers) grouped on the client by city."""
+    return [Center(id=s.id, name=s.name, city=s.city) for s in await _active_centers(db)]
+
+
+@buyer_router.post("/order/submit", response_model=RequestDetail)
+async def submit_order(body: OrderSubmitIn, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    """Saved cutting list → one request to the chosen ЛДСП центр; the list is cleared."""
+    d = await db.scalar(select(OrderDraft).where(OrderDraft.buyer_id == user.id).with_for_update())
+    if d is None or not d.lines:
+        raise err(400, "order_empty")
+    s = await db.get(User, body.seller_id)
+    if s is None or s.role != "seller" or not has_active_access(s):
+        raise err(404, "center_not_found")
+    lines = [OrderLine(**ln) for ln in d.lines]
+    r = Request(buyer_id=user.id, seller_id=s.id, status="new", comment=d.comment)
+    db.add(r)
+    await db.flush()
+    for ln in lines:
+        db.add(
+            RequestItem(
+                request_id=r.id,
+                product_id=None,
+                material="",
+                length_mm=ln.length_mm,
+                width_mm=ln.width_mm,
+                qty_requested=ln.qty,
+                **{f: getattr(ln, f) for f in EDGE_FIELDS},
+            )
+        )
+    audit(db, user.id, "request.create", f"request:{r.id}", {"seller_id": str(s.id), "kind": "order"})
+    d.lines = []
+    d.comment = ""
+    d.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(r)
+    return await detail(db, r, as_role="buyer")
 
 
 # ---- buyer: my requests ----------------------------------------------------------------------

@@ -31,5 +31,5 @@ export function homeFor(me: Pick<Me, "role" | "access_active"> | null | undefine
   if (!me) return "/login";
   if (me.role === "admin") return "/admin";
   if (!me.access_active) return "/subscribe";
-  return me.role === "seller" ? "/seller/products" : "/catalog";
+  return me.role === "seller" ? "/seller/products" : "/buyer/order";
 }

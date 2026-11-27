@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, LayoutGrid, ShoppingBasket, User } from "lucide-react";
+import { ClipboardList, FilePlus2, LayoutGrid, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { CabinetHeader } from "@/components/layout/CabinetHeader";
@@ -13,8 +13,8 @@ function BottomNav({ me }: { me: Me }) {
   const c = useTranslations("common.buyer_menu");
   const pathname = usePathname();
   const tabs = [
-    { href: "/catalog", label: c("catalog"), Icon: LayoutGrid },
-    { href: "/buyer/request", label: c("request"), Icon: ShoppingBasket, badge: me.cart_count },
+    { href: "/buyer/order", label: c("request"), Icon: FilePlus2, badge: 0 },
+    { href: "/catalog", label: c("catalog"), Icon: LayoutGrid, badge: me.cart_count },
     { href: "/buyer/requests", label: c("my_requests"), Icon: ClipboardList },
     { href: "/buyer/profile", label: c("profile"), Icon: User },
   ];

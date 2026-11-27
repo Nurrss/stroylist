@@ -149,3 +149,23 @@ export interface Payment {
   access_until: string | null;
   receipt_to: string;
 }
+
+/** Мебельщик's own cutting list: Длина × Ширина × Кол-во + кромка */
+export interface OrderLine extends Edges {
+  length_mm: string;
+  width_mm: string;
+  qty: number;
+}
+
+export interface OrderDraft {
+  lines: OrderLine[];
+  comment: string;
+  updated_at: string | null;
+}
+
+/** ЛДСП центр the order can be sent to */
+export interface Center {
+  id: string;
+  name: string;
+  city: string;
+}

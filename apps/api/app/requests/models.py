@@ -13,7 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -62,3 +62,14 @@ class RequestItem(EdgesMixin, Base):
     price_kzt: Mapped[int | None] = mapped_column(Integer, nullable=True)
     city: Mapped[str | None] = mapped_column(String(80), nullable=True)
     qty_requested: Mapped[int] = mapped_column(Integer)
+
+
+class OrderDraft(Base):
+    """Мебельщик's own cutting list (length × width × qty + кромка), saved before sending to an ЛДСП центр."""
+
+    __tablename__ = "order_drafts"
+
+    buyer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    lines: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())

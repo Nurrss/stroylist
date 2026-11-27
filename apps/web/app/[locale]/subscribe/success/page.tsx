@@ -48,7 +48,7 @@ function Success({ me }: { me: Me }) {
       </div>
     );
   }
-  const home = me.role === "seller" ? "/seller/products" : "/catalog";
+  const home = me.role === "seller" ? "/seller/products" : "/buyer/order";
   return (
     <div className={card}>
       <span className="w-16 h-16 rounded-full bg-success-soft text-success-icon flex items-center justify-center"><Check size={32} strokeWidth={2.5} aria-hidden /></span>

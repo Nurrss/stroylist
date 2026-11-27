@@ -4,7 +4,7 @@ from app.admin.models import AuditLog
 from app.catalog.models import Complaint
 from app.payments.models import Payment
 from app.products.models import Product
-from app.requests.models import CartItem, Request, RequestItem
+from app.requests.models import CartItem, OrderDraft, Request, RequestItem
 from app.sms.models import SmsCode
 from app.users.models import LoginAttempt, PhoneReveal, RefreshToken, User
 
@@ -13,6 +13,7 @@ __all__ = [
     "CartItem",
     "Complaint",
     "LoginAttempt",
+    "OrderDraft",
     "Payment",
     "PhoneReveal",
     "Product",

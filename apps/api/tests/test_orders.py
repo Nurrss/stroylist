@@ -1,0 +1,81 @@
+"""Мебельщик's own cutting list: save → choose city and ЛДСП центр → send → the centre gets it in Excel."""
+
+import io
+
+from openpyxl import load_workbook
+
+from tests.conftest import expire
+
+LINES = [
+    {"length_mm": "2500", "width_mm": "600", "qty": 12, "edge_l1": True, "edge_w1": True},
+    {"length_mm": "720", "width_mm": "560", "qty": 4},
+]
+
+
+async def test_save_choose_center_and_send(seller, seller2, buyer):
+    assert (await buyer.get("/api/buyer/order")).json() == {"lines": [], "comment": "", "updated_at": None}
+    r = await buyer.put("/api/buyer/order", json={"lines": LINES, "comment": "ЛДСП белый 16 мм"})
+    assert r.status_code == 200, r.text
+    d = (await buyer.get("/api/buyer/order")).json()
+    assert len(d["lines"]) == 2 and d["comment"] == "ЛДСП белый 16 мм"
+    assert d["lines"][0]["edge_l1"] and d["lines"][0]["edge_w1"] and not d["lines"][0]["edge_l2"]
+
+    centers = (await buyer.get("/api/buyer/centers")).json()
+    ids = {c["id"] for c in centers}
+    assert seller.me["id"] in ids and seller2.me["id"] in ids
+    assert all(set(c) == {"id", "name", "city"} for c in centers)  # no contacts leak
+
+    r = await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})
+    assert r.status_code == 200, r.text
+    req = r.json()
+    assert req["status"] == "new" and req["items_count"] == 2 and req["total_qty"] == 16
+    assert req["comment"] == "ЛДСП белый 16 мм"
+    # the draft is cleared
+    assert (await buyer.get("/api/buyer/order")).json()["lines"] == []
+    # only the chosen centre gets it
+    assert len((await seller.get("/api/seller/requests")).json()["items"]) == 1
+    assert (await seller2.get("/api/seller/requests")).json()["items"] == []
+
+    # the centre downloads it as Excel: Длина, Ширина, Кол-во, L1, L2, W1, W2
+    r = await seller.get(f"/api/seller/requests/{req['id']}/export.xlsx")
+    assert r.status_code == 200
+    values = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    header = next(v for v in values if v[0] == "Длина, мм")
+    assert header[:7] == ["Длина, мм", "Ширина, мм", "Кол-во, шт", "L1", "L2", "W1", "W2"]
+    first = values[values.index(header) + 1]
+    assert first[:7] == [2500, 600, 12, "Да", None, "Да", None]
+    total = next(v for v in values if v[0] == "Итого")
+    assert total[2] == 16
+    # and the list export works with these rows too
+    assert (await seller.get("/api/seller/requests/export.xlsx")).status_code == 200
+
+
+async def test_submit_checks(seller, buyer):
+    sid = seller.me["id"]
+    r = await buyer.post("/api/buyer/order/submit", json={"seller_id": sid})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "order_empty"
+    await buyer.put("/api/buyer/order", json={"lines": LINES})
+    # a buyer id is not a centre
+    r = await buyer.post("/api/buyer/order/submit", json={"seller_id": buyer.me["id"]})
+    assert r.status_code == 404
+    # an expired centre is hidden and cannot receive orders
+    await expire(sid)
+    assert sid not in {c["id"] for c in (await buyer.get("/api/buyer/centers")).json()}
+    assert (await buyer.post("/api/buyer/order/submit", json={"seller_id": sid})).status_code == 404
+
+
+async def test_validation_and_roles(seller, buyer):
+    bad = [{"length_mm": "0", "width_mm": "600", "qty": 1}]
+    assert (await buyer.put("/api/buyer/order", json={"lines": bad})).status_code == 422
+    bad = [{"length_mm": "2500", "width_mm": "10001", "qty": 1}]
+    assert (await buyer.put("/api/buyer/order", json={"lines": bad})).status_code == 422
+    bad = [{"length_mm": "2500", "width_mm": "600", "qty": 0}]
+    assert (await buyer.put("/api/buyer/order", json={"lines": bad})).status_code == 422
+    # sellers don't have a cutting list
+    assert (await seller.get("/api/buyer/order")).status_code == 403
+    assert (await seller.put("/api/buyer/order", json={"lines": LINES})).status_code == 403
+    # expired buyer cannot send
+    await buyer.put("/api/buyer/order", json={"lines": LINES})
+    await expire(buyer.me["id"])
+    r = await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})
+    assert r.status_code == 403

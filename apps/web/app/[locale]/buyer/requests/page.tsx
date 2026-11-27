@@ -12,10 +12,11 @@ import { ErrorBox, Spinner } from "@/components/ui/States";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
 import { EdgeList } from "@/components/common/EdgeList";
-import { fmtDate, fmtWL } from "@/lib/format";
+import { fmtDate, fmtItemSize } from "@/lib/format";
 
 function Detail({ id }: { id: string }) {
   const t = useTranslations("BuyerRequest");
+  const o = useTranslations("Order");
   const locale = useLocale();
   const { data } = useQuery({ queryKey: ["buyer-request", id], queryFn: () => api<RequestDetail>(`/api/buyer/requests/${id}`) });
   if (!data) return <Spinner />;
@@ -26,8 +27,8 @@ function Detail({ id }: { id: string }) {
         <tbody>
           {data.items.map((it, i) => (
             <tr key={i} className="border-t border-divider first:border-t-0">
-              <td className="px-3 py-2 font-semibold">{it.material}</td>
-              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{fmtWL(it.width_mm, it.length_mm, locale)}</td>
+              <td className="px-3 py-2 font-semibold">{it.material || `${o("part")} ${i + 1}`}</td>
+              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{fmtItemSize(it, locale)}</td>
               <td className="px-3 py-2 text-right tnum whitespace-nowrap">{t("total_qty", { n: it.qty_requested })}</td>
               <td className="px-3 py-2"><span className="flex items-center gap-2 justify-end"><span className="text-[13px] text-muted">{t("c_edge")}</span><EdgeList e={it} /></span></td>
             </tr>
@@ -42,7 +43,10 @@ function History() {
   const t = useTranslations("BuyerRequest");
   const c = useTranslations("common");
   const locale = useLocale();
-  const sent = Number(useSearchParams().get("sent") ?? 0);
+  const sp = useSearchParams();
+  const sent = Number(sp.get("sent") ?? 0);
+  const sentTo = sp.get("sent_to");
+  const o = useTranslations("Order");
   const [status, setStatus] = useState<ReqStatus | "">("");
   const [open, setOpen] = useState<string | null>(null);
   const qs = status ? `?status=${status}` : "";
@@ -55,6 +59,11 @@ function History() {
         {sent > 0 && (
           <div role="status" className="flex gap-3 items-center bg-success-soft text-success-on rounded-[12px] px-4 py-[14px] text-[15px] font-semibold">
             <CheckCircle2 size={20} aria-hidden />{t("sent", { n: sent })}
+          </div>
+        )}
+        {sentTo && (
+          <div role="status" className="flex gap-3 items-center bg-success-soft text-success-on rounded-[12px] px-4 py-[14px] text-[15px] font-semibold">
+            <CheckCircle2 size={20} aria-hidden />{o("sent", { name: sentTo })}
           </div>
         )}
         <div className="flex flex-wrap justify-between items-center gap-3">

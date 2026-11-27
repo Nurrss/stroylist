@@ -76,3 +76,10 @@ const SW: [string, string][] = [
 export function swatch(material: string): string {
   return SW.find(([k]) => material.includes(k))?.[1] ?? "#D5DAE1";
 }
+
+/** A request line from a Мебельщик's cutting list has no material: shown as Длина × Ширина (as typed). */
+export const isOrderItem = (it: { material: string }) => !it.material;
+
+export function fmtItemSize(it: { material: string; width_mm: string; length_mm: string }, locale: string): string {
+  return isOrderItem(it) ? fmtWL(it.length_mm, it.width_mm, locale) : fmtWL(it.width_mm, it.length_mm, locale);
+}

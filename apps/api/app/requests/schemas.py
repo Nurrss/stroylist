@@ -101,3 +101,40 @@ class SubmitOut(BaseModel):
 
 class StatusIn(BaseModel):
     status: Status
+
+
+# ---- Мебельщик's own cutting list (заказ на распил) -------------------------------------------
+
+
+class OrderLine(Edges):
+    """One part: length × width (mm), quantity, кромка on L1/L2 (long sides) and W1/W2 (short sides)."""
+
+    model_config = ConfigDict(extra="ignore")
+    length_mm: Decimal = Field(gt=0, le=10_000, decimal_places=1)
+    width_mm: Decimal = Field(gt=0, le=10_000, decimal_places=1)
+    qty: int = Field(ge=1, le=100_000)
+
+
+class OrderDraftIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    lines: list[OrderLine] = Field(default_factory=list, max_length=500)
+    comment: str = Field(default="", max_length=2000)
+
+
+class OrderDraftOut(BaseModel):
+    lines: list[OrderLine]
+    comment: str
+    updated_at: datetime | None
+
+
+class Center(BaseModel):
+    """An ЛДСП центр (seller) the order can be sent to. No contacts here."""
+
+    id: uuid.UUID
+    name: str
+    city: str
+
+
+class OrderSubmitIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    seller_id: uuid.UUID
