@@ -79,3 +79,33 @@ async def test_validation_and_roles(seller, buyer):
     await expire(buyer.me["id"])
     r = await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})
     assert r.status_code == 403
+
+
+async def test_saw_file_for_giblab_bazis(seller, seller2, buyer):
+    await buyer.put("/api/buyer/order", json={"lines": LINES})
+    req = (await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})).json()
+
+    # .xlsx: header in row 1, then parts only — numbers, no title block, no totals
+    r = await seller.get(f"/api/seller/requests/{req['id']}/saw.xlsx")
+    assert r.status_code == 200
+    assert f"raskroy-{req['number']}-" in r.headers["content-disposition"]
+    rows = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    assert rows == [
+        ["Длина", "Ширина", "Кол-во", "L1", "L2", "W1", "W2"],
+        [2500, 600, 12, 1, 0, 1, 0],
+        [720, 560, 4, 0, 0, 0, 0],
+    ]
+
+    # .csv: semicolons, Windows-1251
+    r = await seller.get(f"/api/seller/requests/{req['id']}/saw.csv")
+    assert r.status_code == 200
+    assert r.content.decode("cp1251").splitlines() == [
+        "Длина;Ширина;Кол-во;L1;L2;W1;W2",
+        "2500;600;12;1;0;1;0",
+        "720;560;4;0;0;0;0",
+    ]
+
+    # only the centre the order was sent to; the buyer has no such endpoint
+    assert (await seller2.get(f"/api/seller/requests/{req['id']}/saw.xlsx")).status_code == 404
+    assert (await buyer.get(f"/api/seller/requests/{req['id']}/saw.xlsx")).status_code == 403
+    assert (await seller.get(f"/api/seller/requests/{req['id']}/saw.exe")).status_code == 422

@@ -13,8 +13,8 @@ REQUEST_TEXT = {
     "ru": {
         "request": "Заявка",
         "date": "Дата",
-        "buyer": "Покупатель",
-        "seller": "Продавец",
+        "buyer": "Мебельщик",
+        "seller": "ЛДСП центр",
         "comment": "Комментарий",
         "phone": "Телефон",
         "status": "Статус",
@@ -32,8 +32,8 @@ REQUEST_TEXT = {
     "kk": {
         "request": "Өтінім",
         "date": "Күні",
-        "buyer": "Сатып алушы",
-        "seller": "Сатушы",
+        "buyer": "Жиһазшы",
+        "seller": "ЛДСП орталығы",
         "comment": "Түсініктеме",
         "phone": "Телефон",
         "status": "Мәртебе",
@@ -51,8 +51,8 @@ REQUEST_TEXT = {
     "en": {
         "request": "Request",
         "date": "Date",
-        "buyer": "Buyer",
-        "seller": "Seller",
+        "buyer": "Furniture maker",
+        "seller": "LDSP center",
         "comment": "Comment",
         "phone": "Phone",
         "status": "Status",

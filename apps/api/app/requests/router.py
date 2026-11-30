@@ -1,5 +1,6 @@
 import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
@@ -13,6 +14,7 @@ from app.core.db import get_db, utcnow
 from app.core.deps import has_active_access, require_active_access
 from app.core.errors import err
 from app.excel import requests_xlsx
+from app.excel.saw import saw_csv, saw_xlsx
 from app.excel.writer import XLSX_MEDIA, xlsx_response_headers
 from app.products.models import Product
 from app.requests.models import EDGE_FIELDS, CartItem, OrderDraft, Request, RequestItem
@@ -405,3 +407,22 @@ async def set_status(
     audit(db, user.id, "request.status", f"request:{r.id}", {"from": old, "to": body.status, "number": r.number})
     await db.commit()
     return await detail(db, r, as_role="seller")
+
+
+@seller_router.get("/{request_id}/saw.{fmt}")
+async def incoming_one_saw(
+    request_id: uuid.UUID,
+    fmt: Literal["xlsx", "csv"],
+    user: User = Depends(seller),
+    db: AsyncSession = Depends(get_db),
+):
+    """Файл для станка (GibLab, Базис-Раскрой): only the parts table, ready to import."""
+    r = await get_owned(db, request_id, as_role="seller", user=user)
+    if r is None:
+        raise err(404, "request_not_found")
+    d = await detail(db, r, as_role="seller")
+    items = (await _xlsx_dicts(db, [d], user, "seller"))[0]["items"]
+    name = f"raskroy-{r.number}-{r.created_at.date().isoformat()}.{fmt}"
+    if fmt == "xlsx":
+        return Response(saw_xlsx(items), media_type=XLSX_MEDIA, headers=xlsx_response_headers(name))
+    return Response(saw_csv(items), media_type="text/csv; charset=windows-1251", headers=xlsx_response_headers(name))

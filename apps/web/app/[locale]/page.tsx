@@ -1,20 +1,21 @@
 "use client";
 
-import { Check, Clock, Globe, MapPin, Ruler, Search, Table2, Table } from "lucide-react";
+import { Check, Clock, FileDown, Globe, Hammer, Ruler, Scissors, Table } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Footer, PublicHeader } from "@/components/layout/PublicHeader";
 import { Link } from "@/i18n/navigation";
-import { fmtNum, swatch } from "@/lib/format";
+import { fmtNum } from "@/lib/format";
 import { useConfig, useMe, homeFor } from "@/lib/hooks";
 import { useCityName } from "@/lib/useCities";
 
+// Hero preview: a furniture maker's cutting list (length × width × qty + edge banding sides)
 const PREVIEW = [
-  ["ЛДСП Орех Bkwalnut", "2750 × 1830", 12, "Алматы"],
-  ["ЛДСП Eichesil", "2800 × 2070", 8, "Астана"],
-  ["ЛДСП Вишня Cherry", "2750 × 1830", 17, "Алматы"],
-  ["МДФ 16 мм", "2800 × 2070", 25, "Шымкент"],
-  ["Фанера ФК 18 мм", "1525 × 1525", 40, "Караганда"],
-  ["Гипсокартон 12,5", "2500 × 1200", 120, "Астана"],
+  [2750, 600, 2, "L1 L2"],
+  [720, 560, 4, "L1"],
+  [1566, 344, 32, "L1 W1 W2"],
+  [1234, 343, 12, "—"],
+  [800, 450, 6, "L1 L2 W1 W2"],
+  [1242, 222, 13, "L1"],
 ] as const;
 const CITIES = ["Алматы", "Астана", "Шымкент", "Караганда", "Актобе", "Атырау", "Павлодар", "Усть-Каменогорск", "Тараз", "Костанай"];
 
@@ -33,7 +34,7 @@ export default function MainPage() {
   ];
   const features = [
     { h: t("f1h"), p: t("f1p"), Icon: Table },
-    { h: t("f2h"), p: t("f2p"), Icon: MapPin },
+    { h: t("f2h"), p: t("f2p"), Icon: FileDown },
     { h: t("f3h"), p: t("f3p"), Icon: Globe },
     { h: t("f4h"), p: t("f4p"), Icon: Ruler },
   ];
@@ -55,10 +56,10 @@ export default function MainPage() {
           <p className="m-0 text-[17px] sm:text-[19px] leading-[1.55] text-[#475263] max-w-[560px]">{t("lead")}</p>
           <div className="flex flex-wrap gap-3">
             <Link href={start("seller")} className="flex items-center gap-[10px] bg-primary hover:bg-primary-hover !text-white text-[16px] font-semibold px-6 py-4 rounded-[12px]">
-              <Table2 size={18} aria-hidden />{t("cta_sell")}
+              <Scissors size={18} aria-hidden />{t("cta_sell")}
             </Link>
             <Link href={start("buyer")} className="flex items-center gap-[10px] bg-white !text-ink text-[16px] font-semibold px-6 py-4 rounded-[12px] border border-field">
-              <Search size={18} aria-hidden />{t("cta_buy")}
+              <Hammer size={18} aria-hidden />{t("cta_buy")}
             </Link>
           </div>
           <p className="m-0 text-[14px] text-muted">{t("trial_note")}</p>
@@ -76,19 +77,21 @@ export default function MainPage() {
             <table className="w-full border-collapse text-[14px]">
               <thead>
                 <tr className="bg-thead text-muted text-left">
-                  <th className="px-4 py-[10px] font-semibold">{t("c_mat")}</th>
-                  <th className="px-3 py-[10px] font-semibold text-right">{t("c_size")}</th>
+                  <th className="px-4 py-[10px] font-semibold w-10">№</th>
+                  <th className="px-3 py-[10px] font-semibold text-right">{t("c_len")}</th>
+                  <th className="px-3 py-[10px] font-semibold text-right">{t("c_wid")}</th>
                   <th className="px-3 py-[10px] font-semibold text-right">{t("c_qty")}</th>
-                  <th className="px-4 py-[10px] font-semibold">{t("c_city")}</th>
+                  <th className="px-4 py-[10px] font-semibold">{t("c_edge")}</th>
                 </tr>
               </thead>
               <tbody>
-                {PREVIEW.map(([m, s, q, c]) => (
-                  <tr key={m} className="border-t border-divider">
-                    <td className="px-4 py-[11px]"><span className="flex items-center gap-[10px]"><span className="w-[14px] h-[14px] rounded-[4px] flex-none" style={{ background: swatch(m) }} />{m}</span></td>
-                    <td className="px-3 py-[11px] text-right tnum whitespace-nowrap">{s}</td>
+                {PREVIEW.map(([l, w, q, e], i) => (
+                  <tr key={i} className="border-t border-divider">
+                    <td className="px-4 py-[11px] text-muted tnum">{i + 1}</td>
+                    <td className="px-3 py-[11px] text-right tnum">{l}</td>
+                    <td className="px-3 py-[11px] text-right tnum">{w}</td>
                     <td className="px-3 py-[11px] text-right tnum">{q}</td>
-                    <td className="px-4 py-[11px] text-text2">{city(c)}</td>
+                    <td className="px-4 py-[11px] text-text2 whitespace-nowrap">{e}</td>
                   </tr>
                 ))}
               </tbody>

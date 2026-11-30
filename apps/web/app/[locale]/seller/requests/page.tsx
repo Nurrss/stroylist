@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, MessageCircle } from "lucide-react";
+import { Download, MessageCircle, Scissors } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -100,7 +100,11 @@ function Requests() {
                     <span className="flex gap-[10px] items-center flex-wrap"><h2 className="m-0 text-[22px] font-extrabold">{t("request", { n: d.number })}</h2><Badge tone={REQ_TONE[d.status]!}>{c(`statuses.${d.status}`)}</Badge></span>
                     <span className="text-[14px] text-muted tnum">{fmtDateTime(d.created_at, locale)}</span>
                   </div>
-                  <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xlsx`)} title={t("saw_hint")} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><Scissors size={18} aria-hidden />{t("saw_xlsx")}</button>
+                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.csv`)} title={t("saw_hint")} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold">{t("saw_csv")}</button>
+                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-3 items-center bg-thead rounded-[12px] px-4 py-[14px]">
                   <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong></span>
