@@ -1,14 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, Loader2, Plus, Save, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Download, Loader2, Plus, Save, Send, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { edgeVal, parseNum, validate } from "@/components/seller/validation";
 import { Modal } from "@/components/ui/Modal";
 import { ErrorBox } from "@/components/ui/States";
 import { useRouter } from "@/i18n/navigation";
-import { api, ApiError } from "@/lib/api/client";
+import { api, ApiError, download } from "@/lib/api/client";
 import { EDGE_KEYS, type Center, type OrderDraft, type OrderLine } from "@/lib/api/types";
 import { fmtMm, fmtNum } from "@/lib/format";
 
@@ -132,6 +132,12 @@ export function OrderGrid({ initial }: { initial: OrderDraft }) {
   }
   async function save() {
     if (check()) await saveM.mutateAsync().catch(() => undefined);
+  }
+  async function exportXlsx() {
+    if (!check()) return;
+    if (!lines.length) { setMsg(t("need_line")); return; }
+    if (dirty) { try { await saveM.mutateAsync(); } catch { return; } }
+    await download("/api/buyer/order/export.xlsx");
   }
   async function openSend() {
     if (!check()) return;
@@ -313,6 +319,9 @@ export function OrderGrid({ initial }: { initial: OrderDraft }) {
       </label>
 
       <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={() => void exportXlsx()} disabled={saveM.isPending} className="btn btn-secondary h-[50px] px-6 text-[16px] !font-bold rounded-[12px]">
+          <Download size={18} aria-hidden />{t("xlsx")}
+        </button>
         <button type="button" onClick={() => void save()} disabled={saveM.isPending} className="btn btn-secondary h-[50px] px-6 text-[16px] !font-bold rounded-[12px]">
           <Save size={18} aria-hidden />{t("save")}
         </button>

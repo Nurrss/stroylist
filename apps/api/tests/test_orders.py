@@ -109,3 +109,23 @@ async def test_saw_file_for_giblab_bazis(seller, seller2, buyer):
     assert (await seller2.get(f"/api/seller/requests/{req['id']}/saw.xlsx")).status_code == 404
     assert (await buyer.get(f"/api/seller/requests/{req['id']}/saw.xlsx")).status_code == 403
     assert (await seller.get(f"/api/seller/requests/{req['id']}/saw.exe")).status_code == 422
+
+
+async def test_order_draft_export_and_text_is_not_a_formula(seller, buyer):
+    text = "=HYPERLINK(1)\x0b"
+    await buyer.put("/api/buyer/order", json={"lines": LINES, "comment": text})
+    r = await buyer.get("/api/buyer/order/export.xlsx")
+    assert r.status_code == 200
+    assert (await seller.get("/api/buyer/order/export.xlsx")).status_code == 403
+    rows = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    assert [2500, 600, 12, "Да", None, "Да", None] in rows
+    req = (await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})).json()
+    files = [r]
+    for who, role in ((buyer, "buyer"), (seller, "seller")):
+        files.append(await who.get(f"/api/{role}/requests/export.xlsx"))
+        files.append(await who.get(f"/api/{role}/requests/{req['id']}/export.xlsx"))
+    for f in files:
+        assert f.status_code == 200
+        cells = [c for ws in load_workbook(io.BytesIO(f.content)) for row in ws.iter_rows() for c in row]
+        assert "=HYPERLINK(1)" in [c.value for c in cells]
+        assert all(c.data_type != "f" for c in cells)

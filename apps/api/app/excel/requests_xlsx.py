@@ -6,7 +6,7 @@ from openpyxl.styles import Alignment, Font
 
 from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
 from app.excel.i18n import REQUEST_TEXT, loc
-from app.excel.writer import autosize, to_bytes, write_table
+from app.excel.writer import autosize, clean, to_bytes, write_table
 
 ALMATY = ZoneInfo("Asia/Almaty")
 BOLD = Font(bold=True)
@@ -68,7 +68,7 @@ def _block(
     items: list[dict],
 ) -> int:
     t = REQUEST_TEXT[lang]
-    ws.cell(row=row, column=1, value=title).font = TITLE
+    ws.cell(row=row, column=1, value=clean(title)).font = TITLE
     row += 1
     meta = []
     if date:
@@ -82,7 +82,7 @@ def _block(
         meta.append((t["comment"], comment))
     for k, v in meta:
         ws.cell(row=row, column=1, value=k).font = BOLD
-        ws.cell(row=row, column=2, value=v)
+        ws.cell(row=row, column=2, value=clean(v))
         row += 1
     row += 1
     mat = _with_material(items)
@@ -111,6 +111,20 @@ def single_request(locale: str, req: dict) -> bytes:
         comment=req["comment"],
         status=req["status"],
         items=req["items"],
+    )
+    autosize(ws)
+    return to_bytes(wb)
+
+
+def order_draft(locale: str, buyer: dict, items: list[dict], comment: str) -> bytes:
+    """Мебельщик's saved cutting list, before it is sent to a centre."""
+    lang = loc(locale)
+    t = REQUEST_TEXT[lang]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = t["draft"][:31]
+    _block(
+        ws, 1, lang, title=t["draft"], date=None, buyer=buyer, seller=None, comment=comment, status=None, items=items
     )
     autosize(ws)
     return to_bytes(wb)

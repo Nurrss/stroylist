@@ -220,6 +220,22 @@ async def get_order(user: User = Depends(buyer), db: AsyncSession = Depends(get_
     return _draft_out(await db.get(OrderDraft, user.id))
 
 
+@buyer_router.get("/order/export.xlsx")
+async def export_order(user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
+    d = _draft_out(await db.get(OrderDraft, user.id))
+    items = [
+        {
+            "length_mm": ln.length_mm,
+            "width_mm": ln.width_mm,
+            "qty": ln.qty,
+            **{f: getattr(ln, f) for f in EDGE_FIELDS},
+        }
+        for ln in d.lines
+    ]
+    data = requests_xlsx.order_draft(user.locale, party(user).model_dump(), items, d.comment)
+    return Response(data, media_type=XLSX_MEDIA, headers=xlsx_response_headers(_filename("chernovik")))
+
+
 @buyer_router.put("/order", response_model=OrderDraftOut)
 async def save_order(body: OrderDraftIn, user: User = Depends(buyer), db: AsyncSession = Depends(get_db)):
     lines = [ln.model_dump(mode="json") for ln in body.lines]

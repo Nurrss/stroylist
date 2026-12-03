@@ -3,8 +3,8 @@
     "side_h": "Cutting orders: furniture maker → LDSP center",
     "side_p": "A table instead of photos: material, width, length, thickness and quantity.",
     "side_list": [
-      "Sellers manage stock like in Excel",
-      "Buyers search by city and size",
+      "Furniture makers send part sizes",
+      "LDSP centers get the order and a saw file",
       "Қазақша · Русский · English"
     ],
     "trial_label": "Free trial",
@@ -247,7 +247,7 @@
         "a": "Access to your dashboard pauses and your data is kept. Subscribe and everything works again."
       },
       {
-        "q": "Can I be both a seller and a buyer?",
+        "q": "Can I be both an LDSP center and a furniture maker?",
         "a": "One account has one role. For the other role, register an account with another phone number."
       },
       {
@@ -540,8 +540,8 @@
     "do": "Import {n} items",
     "other": "Choose another file",
     "done_h": "{n} items imported",
-    "done_add": "Your table now has {sum} items, already visible to buyers.",
-    "done_rep": "Table updated: {sum} items, already visible to buyers.",
+    "done_add": "Your table now has {sum} items, already visible to furniture makers.",
+    "done_rep": "Table updated: {sum} items, already visible to furniture makers.",
     "done_skip": "Rows with errors skipped: {n} — fix them and import separately.",
     "open": "Open my items",
     "again": "Import another file",
@@ -573,7 +573,7 @@
     "reject": "Reject",
     "complete": "Mark as completed",
     "reopen": "Back to work",
-    "note": "The buyer sees the status in “My requests”. Stock is not deducted automatically — update it in “My items”.",
+    "note": "The furniture maker sees the status in “My requests”. Stock is not deducted automatically — update it in “My items”.",
     "empty": "No requests yet",
     "pick": "Select a request on the left",
     "deleted": "item deleted",
@@ -589,7 +589,7 @@
     "xlsx_draft": "Download request to Excel",
     "xlsx_all": "Download all to Excel",
     "h_draft": "Request from catalog",
-    "sub_draft": "Each seller gets a separate request. You can change quantities.",
+    "sub_draft": "Each LDSP center gets a separate request. You can change quantities.",
     "sum": "Amount:",
     "c_mat": "Material",
     "c_size": "W × L, mm",
@@ -601,12 +601,12 @@
     "more": "More",
     "remove": "Remove from request",
     "unavailable": "Unavailable — will be skipped",
-    "comment": "Comment for sellers",
+    "comment": "Comment for LDSP centers",
     "comment_ph": "E.g.: delivery to Alatau district needed, pick up on Saturday",
     "total": "Total:",
-    "sellers": "{n, plural, one {# seller} other {# sellers}}",
+    "sellers": "{n, plural, one {# LDSP center} other {# LDSP centers}}",
     "send": "Send request",
-    "sent": "Request sent to {n, plural, one {# seller} other {# sellers}}. They will see it in their dashboard.",
+    "sent": "Request sent to {n, plural, one {# LDSP center} other {# LDSP centers}}. They will see it in their dashboard.",
     "empty": "Your request is empty. Add items in the catalog with “+ Add”.",
     "h_list": "My requests",
     "c_n": "No.",
@@ -691,8 +691,8 @@
     "f_role": "Filter by role",
     "roles": [
       "All",
-      "Sellers",
-      "Buyers"
+      "LDSP centers",
+      "Furniture makers"
     ],
     "f_status": "Status",
     "any_status": "Any status",
@@ -715,7 +715,7 @@
     "hide": "Hide item",
     "reject": "Dismiss",
     "unhide": "Unhide",
-    "complaint_detail": "Item “{p}” by “{s}” — buyer {b}, {d}",
+    "complaint_detail": "Item “{p}” by “{s}” — furniture maker {b}, {d}",
     "c_open": "Open",
     "c_resolved": "Item hidden",
     "c_rejected": "Dismissed",
@@ -760,6 +760,7 @@
     "sent": "Request sent to “{name}”. Track its status in “My requests”.",
     "part": "Part",
     "c_size": "L × W, mm",
-    "c_qty_only": "Qty"
+    "c_qty_only": "Qty",
+    "xlsx": "Download to Excel"
   }
 }

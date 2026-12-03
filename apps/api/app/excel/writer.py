@@ -3,6 +3,7 @@ from collections.abc import Iterable, Sequence
 from decimal import Decimal
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -15,7 +16,12 @@ def num(v):
     """Excel needs real numbers, not strings. Whole decimals become int."""
     if isinstance(v, Decimal):
         return int(v) if v == v.to_integral_value() else float(v)
-    return v
+    return clean(v) if isinstance(v, str) else v
+
+
+def clean(s: str) -> str:
+    """Control characters (pasted text) make openpyxl raise; drop them."""
+    return ILLEGAL_CHARACTERS_RE.sub("", s)
 
 
 def write_table(ws: Worksheet, start_row: int, headers: Sequence[str], rows: Iterable[Sequence]) -> int:
@@ -45,6 +51,12 @@ def autosize(ws: Worksheet, min_width: int = 8, max_width: int = 60) -> None:
 
 
 def to_bytes(wb: Workbook) -> bytes:
+    # user text starting with "=" must stay text: we never write formulas
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

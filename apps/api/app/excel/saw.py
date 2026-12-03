@@ -5,7 +5,8 @@ programs' "import from Excel / text file" puts the rows straight into their part
 Длина, Ширина, Кол-во, then edge banding per side (1 = edge, 0 = none), then material.
 
 Headers stay in Russian whatever the UI language: these programs are used in Russian.
-The exact native formats (.project, .xml) aren't public; this is the common table both import.
+Базис-Раскрой reads .xlsx through a column-mapping dialog (manual, 5.2.5) with "skip first row".
+GibLab's Excel import is unverified; its native .project format is not implemented.
 """
 
 import csv
@@ -14,10 +15,16 @@ import io
 from openpyxl import Workbook
 
 from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
-from app.excel.writer import autosize, num, to_bytes, write_table
+from app.excel.writer import autosize, clean, num, to_bytes, write_table
 
 HEADERS = ["Длина", "Ширина", "Кол-во", *EDGE_HEADERS]
 MATERIAL = "Материал"
+
+
+def _text(v: str | None) -> str:
+    """CSV has no cell types: a leading = + - @ would run as a formula in Excel."""
+    v = clean(v or "")
+    return "'" + v if v[:1] in ("=", "+", "-", "@") else v
 
 
 def _rows(items: list[dict]) -> tuple[list[str], list[list]]:
@@ -29,7 +36,7 @@ def _rows(items: list[dict]) -> tuple[list[str], list[list]]:
             num(i["width_mm"]),
             i["qty"],
             *(1 if i.get(f) else 0 for f in EDGE_FIELDS),
-            *([i.get("material") or ""] if with_mat else []),
+            *([_text(i.get("material"))] if with_mat else []),
         ]
         for i in items
     ]

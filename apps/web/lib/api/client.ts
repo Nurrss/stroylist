@@ -79,7 +79,14 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
 
 /** Downloads a file (Excel) through fetch so auth refresh + errors work the same way. */
 export async function download(path: string, fallbackName = "file.xlsx"): Promise<void> {
-  const res = await rawFetch(path);
+  let res: Response;
+  try {
+    res = await rawFetch(path);
+  } catch (e) {
+    // shown by DownloadError in Providers
+    window.dispatchEvent(new CustomEvent("download-error", { detail: e }));
+    return;
+  }
   const cd = res.headers.get("content-disposition") ?? "";
   const name = /filename="?([^"]+)"?/.exec(cd)?.[1] ?? fallbackName;
   const blob = await res.blob();
@@ -90,5 +97,6 @@ export async function download(path: string, fallbackName = "file.xlsx"): Promis
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Safari may first ask to allow downloads; keep the blob alive until then
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
