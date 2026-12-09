@@ -132,7 +132,7 @@ function Requests() {
                     <span className="text-[14px] text-muted tnum">{fmtDateTime(d.created_at, locale)}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xlsx`)} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><FileSpreadsheet size={18} aria-hidden />{t("giblab")}</button>
+                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xls`)} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><FileSpreadsheet size={18} aria-hidden />{t("giblab")}</button>
                     <button type="button" onClick={() => void copySizes(d)} title={t("copy_hint")} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold"><Copy size={18} aria-hidden />{t("copy")}</button>
                     <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
                   </div>

@@ -85,13 +85,13 @@ async def test_saw_file_for_giblab_bazis(seller, seller2, buyer):
     await buyer.put("/api/buyer/order", json={"lines": LINES})
     req = (await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})).json()
 
-    # .xlsx in GibLab's example layout: sheet «детали», headers in row 1, parts from row 2,
+    # .xlsx in GibLab's example layout: sheet «detali», headers in row 1, parts from row 2,
     # edge cells hold the band NAME (empty = no edge), never 1/0
     r = await seller.get(f"/api/seller/requests/{req['id']}/saw.xlsx")
     assert r.status_code == 200
     assert f"giblab-{req['number']}-" in r.headers["content-disposition"]
     wb = load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames == ["детали"]
+    assert wb.sheetnames == ["detali"]
     rows = [[c.value for c in row] for row in wb.active.iter_rows()]
     n = f"Заказ № {req['number']}"
     assert rows == [
@@ -99,6 +99,12 @@ async def test_saw_file_for_giblab_bazis(seller, seller2, buyer):
         [None, 2500, 600, 12, None, "Деталь 1", "Кромка", None, "Кромка", None, n],
         [None, 720, 560, 4, None, "Деталь 2", None, None, None, None, n],
     ]
+
+    # .xls (Excel 97-2003) for programs that can't read .xlsx: an OLE2 file, same name pattern
+    r = await seller.get(f"/api/seller/requests/{req['id']}/saw.xls")
+    assert r.status_code == 200
+    assert r.content[:8] == bytes.fromhex("D0CF11E0A1B11AE1")
+    assert f"giblab-{req['number']}-" in r.headers["content-disposition"]
 
     r = await seller.get(f"/api/seller/requests/{req['id']}/saw.csv")
     assert r.status_code == 200

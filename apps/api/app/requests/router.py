@@ -14,7 +14,7 @@ from app.core.db import get_db, utcnow
 from app.core.deps import has_active_access, require_active_access
 from app.core.errors import err
 from app.excel import requests_xlsx
-from app.excel.saw import saw_csv, saw_xlsx
+from app.excel.saw import saw_csv, saw_xls, saw_xlsx
 from app.excel.writer import XLSX_MEDIA, xlsx_response_headers
 from app.products.models import Product
 from app.requests.models import EDGE_FIELDS, CartItem, OrderDraft, Request, RequestItem
@@ -428,7 +428,7 @@ async def set_status(
 @seller_router.get("/{request_id}/saw.{fmt}")
 async def incoming_one_saw(
     request_id: uuid.UUID,
-    fmt: Literal["xlsx", "csv"],
+    fmt: Literal["xls", "xlsx", "csv"],
     user: User = Depends(seller),
     db: AsyncSession = Depends(get_db),
 ):
@@ -439,6 +439,10 @@ async def incoming_one_saw(
     d = await detail(db, r, as_role="seller")
     items = (await _xlsx_dicts(db, [d], user, "seller"))[0]["items"]
     name = f"giblab-{r.number}-{r.created_at.date().isoformat()}.{fmt}"
+    if fmt == "xls":
+        return Response(
+            saw_xls(items, r.number), media_type="application/vnd.ms-excel", headers=xlsx_response_headers(name)
+        )
     if fmt == "xlsx":
         return Response(saw_xlsx(items, r.number), media_type=XLSX_MEDIA, headers=xlsx_response_headers(name))
     return Response(

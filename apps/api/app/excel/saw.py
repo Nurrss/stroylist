@@ -1,7 +1,7 @@
 """Файл для станка in the layout of GibLab's own «Импорт из Excel» example (giblab.com → Справка).
 
-Sheet «детали», row 1 = headers, parts from row 2. Columns (letters as in GibLab's example, so the
-import profile is: Лист «детали», Начальная строка 2, Длина B, Ширина C, Количество D, Текстура E,
+Sheet «detali», row 1 = headers, parts from row 2. Columns (letters as in GibLab's example, so the
+import profile is: Лист «detali», Начальная строка 2, Длина B, Ширина C, Количество D, Текстура E,
 Наименование F, Кромка: Сверху G, Снизу H, Слева I, Справа J, Описание K):
 
   A Материал | B Длина | C Ширина | D Количество | E Текстура | F Наименование
@@ -16,12 +16,13 @@ gets «Кромка», never 1/0. ОВ/ОН are the long sides (L1/L2), ОЛ/О�
 import csv
 import io
 
+import xlwt
 from openpyxl import Workbook
 
 from app.core.edges import EDGE_FIELDS
 from app.excel.writer import autosize, clean, num, to_bytes, write_table
 
-SHEET = "детали"
+SHEET = "detali"  # Latin: easy to type in GibLab's «Лист» field on any keyboard layout
 HEADERS = ["Материал", "Длина", "Ширина", "Количество", "Текстура", "Наименование", "ОВ", "ОН", "ОЛ", "ОП", "Описание"]
 EDGE = "Кромка"
 
@@ -65,3 +66,20 @@ def saw_csv(items: list[dict], number: int | str) -> bytes:
     for r in _rows(items, number):
         w.writerow(["" if v is None else str(v).replace(".", ",") if isinstance(v, float) else v for v in r])
     return buf.getvalue().encode("cp1251", errors="replace")
+
+
+def saw_xls(items: list[dict], number: int | str) -> bytes:
+    """Old Excel 97-2003 (.xls): GibLab is a Java app and may read only .xls, not .xlsx."""
+    wb = xlwt.Workbook(encoding="utf-8")
+    ws = wb.add_sheet(SHEET)
+    bold = xlwt.easyxf("font: bold on")
+    for c, h in enumerate(HEADERS):
+        ws.write(0, c, h, bold)
+        ws.col(c).width = 256 * max(len(h) + 2, 12)
+    for r, row in enumerate(_rows(items, number), 1):
+        for c, v in enumerate(row):
+            if v is not None:
+                ws.write(r, c, v)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

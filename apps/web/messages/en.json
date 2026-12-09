@@ -582,12 +582,12 @@
     "copy_hint": "Length, width, qty of each part — paste into the GibLab or Bazis-Raskroy parts table with Ctrl+V",
     "copied": "Copied {n} rows. Open the parts table in your program and press Ctrl+V",
     "copy_failed": "Couldn't copy. Download Excel and copy from there.",
-    "giblab": "GibLab file (.xlsx)",
+    "giblab": "GibLab file (.xls)",
     "giblab_how": "How to load into GibLab",
     "giblab_steps": [
       "Download the “GibLab file”.",
       "In GibLab: Проект → «Импорт из Excel», pick the file.",
-      "Sheet: детали, start row: 2.",
+      "Sheet: detali (Latin letters), start row: 2. The file is .xls (Excel 97–2003).",
       "Length: B, Width: C, Quantity: D, Name: F, Description: K.",
       "Edge — Top: G, Bottom: H, Left: I, Right: J. Banded sides say “Кромка” in the file — choose the actual band in GibLab.",
       "Press “+” next to “Профиль” to save these settings — next time just pick the profile and press “Ok”."
