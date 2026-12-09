@@ -4,7 +4,7 @@
     "side_p": "A table instead of photos: material, width, length, thickness and quantity.",
     "side_list": [
       "Furniture makers send part sizes",
-      "LDSP centers get the order and a saw file",
+      "LDSP centers get the order and copy sizes to the saw",
       "Қазақша · Русский · English"
     ],
     "trial_label": "Free trial",
@@ -96,7 +96,7 @@
     "subscribe": "Subscribe",
     "badge": "First 3 days free",
     "h1": "Cutting orders — from furniture maker to saw center in a minute",
-    "lead": "Furniture makers send cutting lists to saw centers (workshops): length, width, quantity, edge banding. The center downloads a ready file for GibLab and Bazis-Raskroy — no retyping.",
+    "lead": "Furniture makers send cutting lists to saw centers (workshops): length, width, quantity, edge banding. The center copies the sizes with one button and pastes them into GibLab or Bazis-Raskroy — no retyping.",
     "cta_sell": "I’m an LDSP center",
     "cta_buy": "I’m a furniture maker",
     "trial_note": "Sign up in 1 minute. 3-day trial, then a subscription for your role.",
@@ -110,8 +110,8 @@
     "buy_title": "For furniture makers",
     "s1h": "Get orders",
     "s1p": "Furniture makers in your city send cutting lists straight to your dashboard.",
-    "s2h": "Download the saw file",
-    "s2p": "One click and the parts land in GibLab or Bazis-Raskroy: length, width, qty, edge.",
+    "s2h": "Copy the sizes",
+    "s2p": "One button copies length, width and quantity — paste them into GibLab or Bazis-Raskroy with Ctrl+V.",
     "s3h": "Track status",
     "s3p": "In progress, done, rejected — the furniture maker sees it.",
     "b1h": "Fill in the cutting list",
@@ -122,8 +122,8 @@
     "b3p": "The center gets the order and contacts you.",
     "f1h": "Like Excel",
     "f1p": "Tab between cells, paste rows from the clipboard, export to .xlsx.",
-    "f2h": "Saw file",
-    "f2p": "The key part — a converter: a ready file for GibLab and Bazis-Raskroy.",
+    "f2h": "Sizes to the saw in a second",
+    "f2p": "Copy, then Ctrl+V in GibLab or Bazis-Raskroy. No retyping.",
     "f3h": "Three languages",
     "f3p": "Қазақша, русский and English — one click to switch.",
     "f4h": "Edge per side",
@@ -136,7 +136,7 @@
     "p_sell": "LDSP center",
     "p_buy": "Furniture maker",
     "ps1": "Cutting orders from furniture makers",
-    "ps2": "File for GibLab and Bazis-Raskroy",
+    "ps2": "Copy sizes to GibLab and Bazis-Raskroy",
     "ps3": "Export orders to Excel",
     "ps4": "Order statuses",
     "pb1": "Cutting list like Excel",
@@ -205,7 +205,7 @@
     "per_month": "₸ / month",
     "s_items": [
       "Cutting orders from furniture makers in your city",
-      "Saw file: GibLab, Bazis-Raskroy",
+      "Sizes to GibLab and Bazis-Raskroy via Ctrl+V",
       "Export orders to Excel",
       "Order statuses: in progress, done",
       "Your stock of sheets and offcuts in a table"
@@ -578,9 +578,10 @@
     "pick": "Select a request on the left",
     "deleted": "item deleted",
     "c_edge": "Edge",
-    "saw_xlsx": "Saw file (.xlsx)",
-    "saw_csv": ".csv",
-    "saw_hint": "Parts only: length, width, qty, edge L1 L2 W1 W2 — to import into GibLab and Bazis-Raskroy"
+    "copy": "Copy sizes",
+    "copy_hint": "Length, width, qty of each part — paste into the GibLab or Bazis-Raskroy parts table with Ctrl+V",
+    "copied": "Copied {n} rows. Open the parts table in your program and press Ctrl+V",
+    "copy_failed": "Couldn't copy. Download Excel and copy from there."
   },
   "BuyerRequest": {
     "tabs_aria": "Requests",

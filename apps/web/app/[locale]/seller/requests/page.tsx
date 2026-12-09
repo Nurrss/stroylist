@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, MessageCircle, Scissors } from "lucide-react";
+import { Copy, Download, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,6 +13,31 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
 import { fmtDate, fmtDateTime, fmtItemSize, formatPhone, isOrderItem } from "@/lib/format";
+
+/** Rows for the saw program's parts table (GibLab: Д-на, Ш-на, Кіл.): length, width, qty separated by Tab, no header. */
+function sizesTsv(d: RequestDetail): string {
+  const n = (v: string) => String(Number(v));
+  return d.items.map((it) => [n(it.length_mm), n(it.width_mm), it.qty_requested].join("\t")).join("\r\n") + "\r\n";
+}
+
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // older browsers / no permission: hidden textarea + execCommand
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
 
 const FILTERS: (ReqStatus | "all")[] = ["all", "new", "in_progress", "done"];
 
@@ -28,6 +53,12 @@ function Requests() {
   const pathname = usePathname();
   const [filter, setFilter] = useState<ReqStatus | "all">((sp.get("status") as ReqStatus) || "all");
   const [sel, setSel] = useState<string | null>(sp.get("id"));
+  const [toast, setToast] = useState<string | null>(null);
+  async function copySizes(d: RequestDetail) {
+    const ok = await writeClipboard(sizesTsv(d));
+    setToast(ok ? t("copied", { n: d.items.length }) : t("copy_failed"));
+    setTimeout(() => setToast(null), 4000);
+  }
   const labels = t.raw("f") as string[];
   const qs = filter === "all" ? "" : `?status=${filter}`;
   const list = useQuery({ queryKey: ["seller-requests", filter], queryFn: () => api<RequestList>(`/api/seller/requests${qs}`), refetchInterval: 60_000 });
@@ -101,8 +132,7 @@ function Requests() {
                     <span className="text-[14px] text-muted tnum">{fmtDateTime(d.created_at, locale)}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xlsx`)} title={t("saw_hint")} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><Scissors size={18} aria-hidden />{t("saw_xlsx")}</button>
-                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.csv`)} title={t("saw_hint")} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold">{t("saw_csv")}</button>
+                    <button type="button" onClick={() => void copySizes(d)} title={t("copy_hint")} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><Copy size={18} aria-hidden />{t("copy")}</button>
                     <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
                   </div>
                 </div>
@@ -153,6 +183,7 @@ function Requests() {
                   ))}
                 </div>
                 <span className="text-[13px] text-muted">{t("note")}</span>
+                {toast && <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-dark text-white text-[14px] font-semibold px-4 py-3 rounded-[12px] shadow-lg z-40">{toast}</div>}
               </>
             )}
           </div>
