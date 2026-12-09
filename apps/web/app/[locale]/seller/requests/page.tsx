@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Download, MessageCircle } from "lucide-react";
+import { Copy, Download, FileSpreadsheet, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -132,10 +132,17 @@ function Requests() {
                     <span className="text-[14px] text-muted tnum">{fmtDateTime(d.created_at, locale)}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void copySizes(d)} title={t("copy_hint")} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><Copy size={18} aria-hidden />{t("copy")}</button>
+                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xlsx`)} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><FileSpreadsheet size={18} aria-hidden />{t("giblab")}</button>
+                    <button type="button" onClick={() => void copySizes(d)} title={t("copy_hint")} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold"><Copy size={18} aria-hidden />{t("copy")}</button>
                     <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
                   </div>
                 </div>
+                <details className="text-[14px] text-text2 border border-line rounded-[12px] px-4 py-3">
+                  <summary className="cursor-pointer font-semibold text-ink">{t("giblab_how")}</summary>
+                  <ol className="mt-2 mb-0 pl-5 flex flex-col gap-1 leading-[1.5]">
+                    {(t.raw("giblab_steps") as string[]).map((step) => <li key={step}>{step}</li>)}
+                  </ol>
+                </details>
                 <div className="flex flex-wrap gap-x-6 gap-y-3 items-center bg-thead rounded-[12px] px-4 py-[14px]">
                   <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong></span>
                   <a href={`tel:${d.counterpart.phone}`} className="flex items-center h-10 px-[14px] rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(d.counterpart.phone ?? "")}</a>

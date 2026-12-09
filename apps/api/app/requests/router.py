@@ -438,7 +438,9 @@ async def incoming_one_saw(
         raise err(404, "request_not_found")
     d = await detail(db, r, as_role="seller")
     items = (await _xlsx_dicts(db, [d], user, "seller"))[0]["items"]
-    name = f"raskroy-{r.number}-{r.created_at.date().isoformat()}.{fmt}"
+    name = f"giblab-{r.number}-{r.created_at.date().isoformat()}.{fmt}"
     if fmt == "xlsx":
-        return Response(saw_xlsx(items), media_type=XLSX_MEDIA, headers=xlsx_response_headers(name))
-    return Response(saw_csv(items), media_type="text/csv; charset=windows-1251", headers=xlsx_response_headers(name))
+        return Response(saw_xlsx(items, r.number), media_type=XLSX_MEDIA, headers=xlsx_response_headers(name))
+    return Response(
+        saw_csv(items, r.number), media_type="text/csv; charset=windows-1251", headers=xlsx_response_headers(name)
+    )

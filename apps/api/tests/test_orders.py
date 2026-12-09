@@ -85,25 +85,26 @@ async def test_saw_file_for_giblab_bazis(seller, seller2, buyer):
     await buyer.put("/api/buyer/order", json={"lines": LINES})
     req = (await buyer.post("/api/buyer/order/submit", json={"seller_id": seller.me["id"]})).json()
 
-    # .xlsx: header in row 1, then parts only — numbers, no title block, no totals
+    # .xlsx in GibLab's example layout: sheet «детали», headers in row 1, parts from row 2,
+    # edge cells hold the band NAME (empty = no edge), never 1/0
     r = await seller.get(f"/api/seller/requests/{req['id']}/saw.xlsx")
     assert r.status_code == 200
-    assert f"raskroy-{req['number']}-" in r.headers["content-disposition"]
-    rows = [[c.value for c in row] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows()]
+    assert f"giblab-{req['number']}-" in r.headers["content-disposition"]
+    wb = load_workbook(io.BytesIO(r.content))
+    assert wb.sheetnames == ["детали"]
+    rows = [[c.value for c in row] for row in wb.active.iter_rows()]
+    n = f"Заказ № {req['number']}"
     assert rows == [
-        ["Длина", "Ширина", "Кол-во", "L1", "L2", "W1", "W2"],
-        [2500, 600, 12, 1, 0, 1, 0],
-        [720, 560, 4, 0, 0, 0, 0],
+        ["Материал", "Длина", "Ширина", "Количество", "Текстура", "Наименование", "ОВ", "ОН", "ОЛ", "ОП", "Описание"],
+        [None, 2500, 600, 12, None, "Деталь 1", "Кромка", None, "Кромка", None, n],
+        [None, 720, 560, 4, None, "Деталь 2", None, None, None, None, n],
     ]
 
-    # .csv: semicolons, Windows-1251
     r = await seller.get(f"/api/seller/requests/{req['id']}/saw.csv")
     assert r.status_code == 200
-    assert r.content.decode("cp1251").splitlines() == [
-        "Длина;Ширина;Кол-во;L1;L2;W1;W2",
-        "2500;600;12;1;0;1;0",
-        "720;560;4;0;0;0;0",
-    ]
+    lines = r.content.decode("cp1251").splitlines()
+    assert lines[0] == "Материал;Длина;Ширина;Количество;Текстура;Наименование;ОВ;ОН;ОЛ;ОП;Описание"
+    assert lines[1] == f";2500;600;12;;Деталь 1;Кромка;;Кромка;;{n}"
 
     # only the centre the order was sent to; the buyer has no such endpoint
     assert (await seller2.get(f"/api/seller/requests/{req['id']}/saw.xlsx")).status_code == 404

@@ -1,12 +1,16 @@
-"""Файл для станка: a flat parts list for cutting software (GibLab, Базис-Раскрой).
+"""Файл для станка in the layout of GibLab's own «Импорт из Excel» example (giblab.com → Справка).
 
-Row 1 = headers, then one row per part, numbers only, no title block or totals, so the
-programs' "import from Excel / text file" puts the rows straight into their parts table:
-Длина, Ширина, Кол-во, then edge banding per side (1 = edge, 0 = none), then material.
+Sheet «детали», row 1 = headers, parts from row 2. Columns (letters as in GibLab's example, so the
+import profile is: Лист «детали», Начальная строка 2, Длина B, Ширина C, Количество D, Текстура E,
+Наименование F, Кромка: Сверху G, Снизу H, Слева I, Справа J, Описание K):
 
-Headers stay in Russian whatever the UI language: these programs are used in Russian.
-Базис-Раскрой reads .xlsx through a column-mapping dialog (manual, 5.2.5) with "skip first row".
-GibLab's Excel import is unverified; its native .project format is not implemented.
+  A Материал | B Длина | C Ширина | D Количество | E Текстура | F Наименование
+  G ОВ | H ОН | I ОЛ | J ОП | K Описание
+
+GibLab reads an edge cell as the NAME of the edge band (an empty cell = no edge), so a banded side
+gets «Кромка», never 1/0. ОВ/ОН are the long sides (L1/L2), ОЛ/ОП the short ones (W1/W2).
+Текстура is left empty: the order doesn't say whether a part may be rotated.
+Базис-Раскрой reads the same .xlsx through its column-mapping dialog (manual 5.2.5).
 """
 
 import csv
@@ -14,11 +18,12 @@ import io
 
 from openpyxl import Workbook
 
-from app.core.edges import EDGE_FIELDS, EDGE_HEADERS
+from app.core.edges import EDGE_FIELDS
 from app.excel.writer import autosize, clean, num, to_bytes, write_table
 
-HEADERS = ["Длина", "Ширина", "Кол-во", *EDGE_HEADERS]
-MATERIAL = "Материал"
+SHEET = "детали"
+HEADERS = ["Материал", "Длина", "Ширина", "Количество", "Текстура", "Наименование", "ОВ", "ОН", "ОЛ", "ОП", "Описание"]
+EDGE = "Кромка"
 
 
 def _text(v: str | None) -> str:
@@ -27,38 +32,36 @@ def _text(v: str | None) -> str:
     return "'" + v if v[:1] in ("=", "+", "-", "@") else v
 
 
-def _rows(items: list[dict]) -> tuple[list[str], list[list]]:
-    with_mat = any(i.get("material") for i in items)
-    header = [*HEADERS, *([MATERIAL] if with_mat else [])]
-    rows = [
+def _rows(items: list[dict], number: int | str) -> list[list]:
+    return [
         [
+            _text(i.get("material")),
             num(i["length_mm"]),
             num(i["width_mm"]),
             i["qty"],
-            *(1 if i.get(f) else 0 for f in EDGE_FIELDS),
-            *([_text(i.get("material"))] if with_mat else []),
+            None,
+            f"Деталь {n}",
+            *(EDGE if i.get(f) else None for f in EDGE_FIELDS),  # L1 L2 W1 W2 → ОВ ОН ОЛ ОП
+            f"Заказ № {number}",
         ]
-        for i in items
+        for n, i in enumerate(items, 1)
     ]
-    return header, rows
 
 
-def saw_xlsx(items: list[dict]) -> bytes:
+def saw_xlsx(items: list[dict], number: int | str) -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Детали"
-    header, rows = _rows(items)
-    write_table(ws, 1, header, rows)
+    ws.title = SHEET
+    write_table(ws, 1, HEADERS, _rows(items, number))
     autosize(ws)
     return to_bytes(wb)
 
 
-def saw_csv(items: list[dict]) -> bytes:
-    """Semicolon-separated, Windows-1251 (what Russian-language Windows programs open by default)."""
-    header, rows = _rows(items)
+def saw_csv(items: list[dict], number: int | str) -> bytes:
+    """Same columns; semicolon-separated, Windows-1251."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
-    w.writerow(header)
-    for r in rows:
-        w.writerow([str(v).replace(".", ",") if isinstance(v, float) else v for v in r])
+    w.writerow(HEADERS)
+    for r in _rows(items, number):
+        w.writerow(["" if v is None else str(v).replace(".", ",") if isinstance(v, float) else v for v in r])
     return buf.getvalue().encode("cp1251", errors="replace")
