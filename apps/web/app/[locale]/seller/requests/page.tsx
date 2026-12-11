@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Download, FileSpreadsheet, MessageCircle } from "lucide-react";
+import { Check, Copy, Download, FileSpreadsheet, HelpCircle, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { SellerShell } from "@/components/seller/SellerShell";
 import { Badge, REQ_TONE } from "@/components/ui/Badge";
 import { ErrorBox, Spinner } from "@/components/ui/States";
 import { EdgeList } from "@/components/common/EdgeList";
+import { Modal } from "@/components/ui/Modal";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { api, download } from "@/lib/api/client";
 import type { ReqStatus, RequestDetail, RequestList } from "@/lib/api/types";
@@ -39,6 +40,74 @@ async function writeClipboard(text: string): Promise<boolean> {
   }
 }
 
+/** GibLab «Импорт из Excel» fields → what to enter (matches app/excel/saw.py). uk = the field's name in the Ukrainian GibLab. */
+const GIBLAB_FIELDS = [
+  { key: "giblab_sheet", uk: "Лист", value: "detali" },
+  { key: "giblab_start", uk: "Початковий рядок", value: "2" },
+  { key: "giblab_len", uk: "Довжина", value: "B" },
+  { key: "giblab_wid", uk: "Ширина", value: "C" },
+  { key: "giblab_qty", uk: "Кількість", value: "D" },
+  { key: "giblab_name", uk: "Найменування", value: "F" },
+  { key: "giblab_desc", uk: "Опис", value: "K" },
+] as const;
+const GIBLAB_EDGES = [
+  { key: "giblab_top", uk: "Зверху", value: "G" },
+  { key: "giblab_bottom", uk: "Знизу", value: "H" },
+  { key: "giblab_left", uk: "Зліва", value: "I" },
+  { key: "giblab_right", uk: "З права", value: "J" },
+] as const;
+
+function GiblabHelp({ open, onClose, onDownload }: { open: boolean; onClose: () => void; onDownload: () => void }) {
+  const t = useTranslations("SellerRequests");
+  const [copied, setCopied] = useState<string | null>(null);
+  async function copy(v: string) {
+    if (await writeClipboard(v)) {
+      setCopied(v);
+      setTimeout(() => setCopied((c) => (c === v ? null : c)), 2000);
+    }
+  }
+  const row = (f: { key: string; uk: string; value: string }) => (
+    <tr key={f.key} className="border-t border-divider">
+      <th scope="row" className="text-left font-semibold px-3 py-[9px]">
+        {t(f.key)}{t(f.key) !== f.uk && <span className="font-normal text-muted"> ({f.uk})</span>}
+      </th>
+      <td className="px-3 py-[6px] text-right">
+        <button
+          type="button"
+          onClick={() => void copy(f.value)}
+          aria-label={t("giblab_copy", { v: f.value })}
+          title={t("giblab_copy", { v: f.value })}
+          className="inline-flex items-center gap-[6px] h-8 min-w-[64px] justify-center px-3 rounded-[8px] border border-field bg-white font-mono text-[15px] font-bold text-ink hover:bg-primary-soft"
+        >
+          {f.value}
+          {copied === f.value ? <Check size={14} className="text-success-icon" aria-hidden /> : <Copy size={14} className="text-muted" aria-hidden />}
+        </button>
+      </td>
+    </tr>
+  );
+  return (
+    <Modal open={open} onClose={onClose} title={t("giblab_title")} closeLabel={t("giblab_ok")} width={560}>
+      <p className="m-0 text-[15px] text-text2 leading-[1.5]">{t("giblab_intro")}</p>
+      <div className="border border-line rounded-[12px] overflow-hidden">
+        <table className="w-full border-collapse text-[14px]">
+          <thead><tr className="bg-thead text-text2"><th scope="col" className="text-left font-semibold px-3 py-2">{t("giblab_field")}</th><th scope="col" className="text-right font-semibold px-3 py-2">{t("giblab_value")}</th></tr></thead>
+          <tbody>
+            {GIBLAB_FIELDS.map(row)}
+            <tr className="border-t border-line bg-thead"><th scope="colgroup" colSpan={2} className="text-left font-semibold px-3 py-2 text-text2">{t("giblab_edges")}</th></tr>
+            {GIBLAB_EDGES.map(row)}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-[14px] leading-[1.5] bg-accent-soft text-accent-on rounded-[10px] px-3 py-[10px]">{t("giblab_profile")}</p>
+      <div role="status" className="sr-only">{copied ? t("giblab_copied", { v: copied }) : ""}</div>
+      <div className="flex flex-wrap justify-end gap-[10px]">
+        <button type="button" className="btn btn-secondary h-[44px] px-4 text-[15px]" onClick={onDownload}><Download size={18} aria-hidden />{t("giblab_again")}</button>
+        <button type="button" className="btn btn-primary h-[44px] px-4 text-[15px]" onClick={onClose} autoFocus>{t("giblab_ok")}</button>
+      </div>
+    </Modal>
+  );
+}
+
 const FILTERS: (ReqStatus | "all")[] = ["all", "new", "in_progress", "done"];
 
 function Requests() {
@@ -54,6 +123,7 @@ function Requests() {
   const [filter, setFilter] = useState<ReqStatus | "all">((sp.get("status") as ReqStatus) || "all");
   const [sel, setSel] = useState<string | null>(sp.get("id"));
   const [toast, setToast] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
   async function copySizes(d: RequestDetail) {
     const ok = await writeClipboard(sizesTsv(d));
     setToast(ok ? t("copied", { n: d.items.length }) : t("copy_failed"));
@@ -132,17 +202,13 @@ function Requests() {
                     <span className="text-[14px] text-muted tnum">{fmtDateTime(d.created_at, locale)}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/saw.xls`)} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><FileSpreadsheet size={18} aria-hidden />{t("giblab")}</button>
+                    <button type="button" onClick={() => { void download(`/api/seller/requests/${d.id}/saw.xls`); setHelp(true); }} className="btn btn-primary h-10 px-[14px] text-[14px] !font-bold"><FileSpreadsheet size={18} aria-hidden />{t("giblab")}</button>
                     <button type="button" onClick={() => void copySizes(d)} title={t("copy_hint")} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold"><Copy size={18} aria-hidden />{t("copy")}</button>
                     <button type="button" onClick={() => void download(`/api/seller/requests/${d.id}/export.xlsx`)} className="btn btn-secondary h-10 px-[14px] text-[14px] !font-bold !text-success-on"><Download size={18} aria-hidden />{t("xlsx_one")}</button>
                   </div>
                 </div>
-                <details className="text-[14px] text-text2 border border-line rounded-[12px] px-4 py-3">
-                  <summary className="cursor-pointer font-semibold text-ink">{t("giblab_how")}</summary>
-                  <ol className="mt-2 mb-0 pl-5 flex flex-col gap-1 leading-[1.5]">
-                    {(t.raw("giblab_steps") as string[]).map((step) => <li key={step}>{step}</li>)}
-                  </ol>
-                </details>
+                <button type="button" onClick={() => setHelp(true)} className="self-start inline-flex items-center gap-[6px] border-0 bg-transparent p-0 text-[14px] font-semibold text-primary hover:underline"><HelpCircle size={16} aria-hidden />{t("giblab_how")}</button>
+                <GiblabHelp open={help} onClose={() => setHelp(false)} onDownload={() => void download(`/api/seller/requests/${d.id}/saw.xls`)} />
                 <div className="flex flex-wrap gap-x-6 gap-y-3 items-center bg-thead rounded-[12px] px-4 py-[14px]">
                   <span className="flex flex-col gap-[2px] flex-[1_1_200px]"><span className="text-[13px] text-muted">{t("buyer")}</span><strong className="text-[16px]">{d.counterpart.name}</strong></span>
                   <a href={`tel:${d.counterpart.phone}`} className="flex items-center h-10 px-[14px] rounded-[10px] bg-primary-soft !text-primary-onsoft text-[14px] font-bold tnum">{formatPhone(d.counterpart.phone ?? "")}</a>

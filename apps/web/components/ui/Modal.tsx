@@ -3,8 +3,8 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function Modal({ open, onClose, title, children, closeLabel }: {
-  open: boolean; onClose: () => void; title: string; children: ReactNode; closeLabel: string;
+export function Modal({ open, onClose, title, children, closeLabel, width = 480 }: {
+  open: boolean; onClose: () => void; title: string; children: ReactNode; closeLabel: string; width?: number;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -18,7 +18,8 @@ export function Modal({ open, onClose, title, children, closeLabel }: {
       ref={ref}
       onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="rounded-[18px] border border-line p-0 w-[min(480px,calc(100vw-32px))] backdrop:bg-[rgba(14,21,37,0.45)]"
+      className="rounded-[18px] border border-line p-0 max-h-[calc(100vh-32px)] backdrop:bg-[rgba(14,21,37,0.45)]"
+      style={{ width: `min(${width}px, calc(100vw - 32px))` }}
       aria-labelledby="modal-title"
     >
       <div className="p-6 flex flex-col gap-4">
